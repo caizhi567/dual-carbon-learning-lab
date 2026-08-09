@@ -57,7 +57,7 @@ const checklist = [
 
 const resourceGroups = [
   {
-    category: "政策与顶层设计",
+    category: "官方政策与权威入口",
     links: [
       {
         title: "生态环境部",
@@ -70,9 +70,29 @@ const resourceGroups = [
         url: "https://www.ndrc.gov.cn/xwdt/dt/sjdt/",
       },
       {
-        title: "碳达峰碳中和标准计量体系建设行动方案",
+        title: "双碳标准计量体系建设行动方案",
         desc: "了解企业、项目、产品碳核算和标准体系建设方向。",
         url: "https://www.ndrc.gov.cn/xxgk/zcfb/tz/202408/t20240808_1392291.html",
+      },
+    ],
+  },
+  {
+    category: "中文政策解读",
+    links: [
+      {
+        title: "中国双碳行动白皮书",
+        desc: "系统理解我国推进碳达峰、碳中和的总体进展、重点路径和政策框架。",
+        url: "https://www.mee.gov.cn/ywgz/ydqhbh/qhbhlf/202511/t20251108_1132414.shtml",
+      },
+      {
+        title: "科技支撑碳达峰碳中和政策解读",
+        desc: "适合理解低碳技术、产业示范、人才培养和创新体系如何支撑双碳目标。",
+        url: "https://www.most.gov.cn/xxgk/xinxifenlei/fdzdgknr/fgzc/zcjd/202208/t20220817_181987.html",
+      },
+      {
+        title: "安永企业碳管理指南针",
+        desc: "用咨询视角理解企业如何摸清碳家底、识别高排放环节、规划减排路线。",
+        url: "https://www.ey.com/zh_cn/newsroom/2021/11/how-companies-are-moving-towards-carbon-neutrality-under-the-double-carbon-goal",
       },
     ],
   },
@@ -97,12 +117,37 @@ const resourceGroups = [
     ],
   },
   {
-    category: "碳市场与行业学习",
+    category: "国内企业实践案例",
+    links: [
+      {
+        title: "阿里巴巴碳中和行动报告",
+        desc: "学习平台企业如何设计范围一、范围二、范围三和生态减碳目标。",
+        url: "https://sustainability.alibabanews.com/download/Alibaba%20Group%20Carbon%20Neutrality%20Action%20Report_20211217_SC_Final.pdf",
+      },
+      {
+        title: "腾讯 2030 碳中和路线",
+        desc: "重点看数据中心、绿电采购、供应链减排和 SBTi 目标设计。",
+        url: "https://www.tencent.com/zh-hk/esg/carbon-neutrality.html",
+      },
+      {
+        title: "vivo 低碳行动白皮书",
+        desc: "适合学习制造企业在节能增效、光伏、绿电、产品生命周期上的做法。",
+        url: "https://wwwresstatic.vivo.com.cn/vivoportal/files/resource/files/1725879702055/vivo%E4%BD%8E%E7%A2%B3%E8%A1%8C%E5%8A%A8%E7%99%BD%E7%9A%AE%E4%B9%A6.pdf",
+      },
+    ],
+  },
+  {
+    category: "碳市场与行业资料",
     links: [
       {
         title: "碳中和网",
         desc: "浏览碳政策、碳标准、碳市场、碳交易和试点示范信息。",
         url: "https://www.ccn.ac.cn/",
+      },
+      {
+        title: "碳交易网",
+        desc: "关注全国碳市场、CCER、自愿减排、企业减排案例和政策文章。",
+        url: "https://www.tanjiaoyi.com/",
       },
       {
         title: "GHG Protocol",
@@ -115,6 +160,41 @@ const resourceGroups = [
         url: "https://unfccc.int/",
       },
     ],
+  },
+  {
+    category: "工具与学习方法",
+    links: [
+      {
+        title: "阿里云能耗宝",
+        desc: "了解数字化碳管理产品如何做碳排放核算、产品碳足迹和能耗优化。",
+        url: "https://www.aliyun.com/product/applicationservice/energyexpert",
+      },
+      {
+        title: "清洁发展机制基金：碳管理学",
+        desc: "从管理学角度理解政府、企业和个人面对双碳目标的能力要求。",
+        url: "https://www.cdmfund.cn/30939.html",
+      },
+      {
+        title: "GHG Management Institute",
+        desc: "适合进阶学习温室气体清单、核查、范围三和国际培训资源。",
+        url: "https://ghginstitute.org/ipcc-guidelines-series/",
+      },
+    ],
+  },
+];
+
+const studyMethods = [
+  {
+    title: "先学政策口径",
+    detail: "先看官方文件和政策解读，记住碳达峰、碳中和、碳市场、碳排放双控、绿电、CCER 等核心词。",
+  },
+  {
+    title: "再拆企业案例",
+    detail: "选阿里、腾讯、vivo 这类报告，标出它们的边界、目标、排放源、减排动作和核查方式。",
+  },
+  {
+    title: "最后做报告模拟",
+    detail: "回到本站模拟器，把企业案例里的数据结构复刻成自己的数据清单和报告摘要。",
   },
 ];
 
@@ -296,6 +376,15 @@ export default function Home() {
                   </a>
                 ))}
               </div>
+            </article>
+          ))}
+        </div>
+        <div className="method-strip" aria-label="双碳学习方法">
+          {studyMethods.map((method, index) => (
+            <article key={method.title}>
+              <span>{String(index + 1).padStart(2, "0")}</span>
+              <strong>{method.title}</strong>
+              <p>{method.detail}</p>
             </article>
           ))}
         </div>

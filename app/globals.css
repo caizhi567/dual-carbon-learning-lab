@@ -351,7 +351,7 @@ select:focus {
 
 .resource-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 18px;
 }
 
@@ -400,6 +400,37 @@ select:focus {
   line-height: 1.55;
 }
 
+.method-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 22px;
+}
+
+.method-strip article {
+  min-height: 160px;
+  border-left: 4px solid var(--blue);
+  background: #ffffff;
+  padding: 18px;
+}
+
+.method-strip span {
+  color: var(--amber);
+  font-weight: 800;
+}
+
+.method-strip strong {
+  display: block;
+  margin: 10px 0;
+  font-size: 1.1rem;
+}
+
+.method-strip p {
+  margin-bottom: 0;
+  color: var(--muted);
+  line-height: 1.65;
+}
+
 .checklist {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -441,6 +472,7 @@ select:focus {
   .simulator-grid,
   .process-list,
   .resource-grid,
+  .method-strip,
   .checklist {
     grid-template-columns: 1fr;
   }
