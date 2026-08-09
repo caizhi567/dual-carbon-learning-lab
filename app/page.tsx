@@ -55,6 +55,69 @@ const checklist = [
   "是否包含数据质量说明和改进建议",
 ];
 
+const resourceGroups = [
+  {
+    category: "政策与顶层设计",
+    links: [
+      {
+        title: "生态环境部",
+        desc: "跟踪应对气候变化、全国碳市场、环境政策和官方通知。",
+        url: "https://www.mee.gov.cn/",
+      },
+      {
+        title: "国家发展改革委资源节约和环境保护司",
+        desc: "学习双碳、节能降碳、绿色转型等政策口径。",
+        url: "https://www.ndrc.gov.cn/xwdt/dt/sjdt/",
+      },
+      {
+        title: "碳达峰碳中和标准计量体系建设行动方案",
+        desc: "了解企业、项目、产品碳核算和标准体系建设方向。",
+        url: "https://www.ndrc.gov.cn/xxgk/zcfb/tz/202408/t20240808_1392291.html",
+      },
+    ],
+  },
+  {
+    category: "核算报告与方法学",
+    links: [
+      {
+        title: "IPCC 2006 国家温室气体清单指南",
+        desc: "系统学习能源、工业过程、农业、土地利用和废弃物排放核算方法。",
+        url: "https://www.ipcc-nggip.iges.or.jp/public/2006gl/",
+      },
+      {
+        title: "IPCC 2019 精细化指南",
+        desc: "查看对 2006 指南的更新和补充方法。",
+        url: "https://www.ipcc-nggip.iges.or.jp/public/2019rf/index.html",
+      },
+      {
+        title: "IPCC 排放因子数据库",
+        desc: "查找排放因子及其技术来源，适合做因子比对练习。",
+        url: "https://www.ipcc-nggip.iges.or.jp/EFDB/main.php",
+      },
+    ],
+  },
+  {
+    category: "碳市场与行业学习",
+    links: [
+      {
+        title: "碳中和网",
+        desc: "浏览碳政策、碳标准、碳市场、碳交易和试点示范信息。",
+        url: "https://www.ccn.ac.cn/",
+      },
+      {
+        title: "GHG Protocol",
+        desc: "学习企业温室气体核算、范围三和产品碳足迹的国际通用框架。",
+        url: "https://ghgprotocol.org/",
+      },
+      {
+        title: "UNFCCC",
+        desc: "了解全球气候治理、国家自主贡献和国际气候政策背景。",
+        url: "https://unfccc.int/",
+      },
+    ],
+  },
+];
+
 const factors = {
   electricity: 0.5703,
   gas: 2.1622,
@@ -87,7 +150,7 @@ export default function Home() {
     const vehicleEmission = (numberValue(vehicle) * factors.vehicle) / 1000;
     const scope1 = gasEmission + dieselEmission + vehicleEmission;
     const total = scope1 + scope2;
-    return { scope1, scope2, total, gasEmission, dieselEmission, vehicleEmission };
+    return { scope1, scope2, total };
   }, [diesel, electricity, gas, vehicle]);
 
   const completed = Object.values(done).filter(Boolean).length;
@@ -104,6 +167,7 @@ export default function Home() {
           <div className="hero-actions" aria-label="核心功能">
             <a href="#daily">今日学习</a>
             <a href="#simulator">报告模拟</a>
+            <a href="#resources">外部资源</a>
           </div>
         </div>
         <div className="hero-panel" aria-label="今日学习概览">
@@ -133,7 +197,9 @@ export default function Home() {
             <span>学习进度</span>
             <h3>{completed} / {checklist.length}</h3>
             <p>报告编制能力清单已完成项</p>
-            <div className="meter"><i style={{ width: `${(completed / checklist.length) * 100}%` }} /></div>
+            <div className="meter">
+              <i style={{ width: `${(completed / checklist.length) * 100}%` }} />
+            </div>
           </article>
         </div>
       </section>
@@ -206,11 +272,32 @@ export default function Home() {
                 本模拟主体属于{industry}，核算年度内识别的主要排放源包括外购电力、天然气燃烧、柴油消耗和车辆汽油消耗。按当前输入数据估算，年度温室气体排放总量为
                 {result.total.toFixed(2)} tCO2e，其中范围一为 {result.scope1.toFixed(2)} tCO2e，范围二为 {result.scope2.toFixed(2)} tCO2e。
               </p>
-              <p>
-                建议优先复核用能凭证、计量口径和排放因子来源，并围绕高耗能设备、绿电采购、车队油耗管理建立下一年度减排计划。
-              </p>
+              <p>建议优先复核用能凭证、计量口径和排放因子来源，并围绕高耗能设备、绿电采购、车队油耗管理建立下一年度减排计划。</p>
             </div>
           </article>
+        </div>
+      </section>
+
+      <section className="resource-section" id="resources">
+        <div className="section-heading">
+          <p className="eyebrow">Learning Links</p>
+          <h2>外部学习资源库</h2>
+          <p>这些链接优先选择官方机构、国际方法学和常用行业资料，适合用来补充政策、标准、核算报告和碳市场知识。</p>
+        </div>
+        <div className="resource-grid">
+          {resourceGroups.map((group) => (
+            <article className="resource-group" key={group.category}>
+              <h3>{group.category}</h3>
+              <div className="resource-links">
+                {group.links.map((link) => (
+                  <a key={link.url} href={link.url} target="_blank" rel="noreferrer">
+                    <strong>{link.title}</strong>
+                    <span>{link.desc}</span>
+                  </a>
+                ))}
+              </div>
+            </article>
+          ))}
         </div>
       </section>
 
