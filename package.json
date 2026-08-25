@@ -8,9 +8,10 @@
   "scripts": {
     "dev": "vinext dev",
     "build": "vinext build",
+    "build:standalone": "vite build --config vite.standalone.config.ts",
     "start": "vinext start",
-    "test": "pnpm run build && node --test tests/*.test.mjs",
-    "lint": "eslint . --ignore-pattern dist --ignore-pattern .next",
+    "test": "pnpm run build && pnpm run build:standalone && node --test tests/*.test.mjs",
+    "lint": "eslint . --ignore-pattern dist --ignore-pattern standalone-dist --ignore-pattern work --ignore-pattern .next",
     "db:generate": "drizzle-kit generate"
   },
   "dependencies": {

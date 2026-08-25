@@ -19,6 +19,8 @@ import {
 } from "../lib/carbon-calculator";
 
 const STORAGE_KEY = "dual-carbon-learning-progress-v1";
+const SIMULATOR_STORAGE_KEY = "dual-carbon-simulator-v1";
+const industries = ["制造业", "商业楼宇", "物流运输", "数据中心"] as const;
 
 type ProgressState = {
   version: 1;
@@ -26,6 +28,36 @@ type ProgressState = {
   completedDays: number[];
   completedSkills: string[];
 };
+
+type SimulatorState = {
+  version: 1;
+  inventoryInputs: InventoryInputs;
+  includeScope3: boolean;
+  industry: string;
+};
+
+function normalizeInventoryInputs(value: unknown): InventoryInputs | null {
+  if (!value || typeof value !== "object") return null;
+  const storedInputs = value as Record<string, unknown>;
+  const normalized = {} as InventoryInputs;
+
+  for (const source of sourceDefinitions) {
+    const stored = storedInputs[source.key];
+    if (!stored || typeof stored !== "object") return null;
+    const input = stored as Partial<SourceInput>;
+    normalized[source.key] = {
+      value: typeof input.value === "string" ? input.value : defaultInventoryInputs[source.key].value,
+      unit: input.unit === source.unit || input.unit === source.alternateUnit
+        ? input.unit
+        : defaultInventoryInputs[source.key].unit,
+      evidence: typeof input.evidence === "boolean"
+        ? input.evidence
+        : defaultInventoryInputs[source.key].evidence,
+    };
+  }
+
+  return normalized;
+}
 
 function todayString() {
   const now = new Date();
@@ -64,35 +96,74 @@ export default function Home() {
   const [copyStatus, setCopyStatus] = useState("复制报告摘要");
 
   useEffect(() => {
+    let storedProgress: ProgressState | null = null;
+    let storedSimulator: SimulatorState | null = null;
+    let storageFailed = false;
     try {
       const stored = window.localStorage.getItem(STORAGE_KEY);
       if (stored) {
         const parsed = JSON.parse(stored) as Partial<ProgressState>;
         if (parsed.version === 1 && Array.isArray(parsed.completedDays) && parsed.startDate) {
-          setProgress({
+          storedProgress = {
             version: 1,
             startDate: parsed.startDate,
             completedDays: parsed.completedDays.filter((day) => Number.isInteger(day) && day >= 1 && day <= 30),
             completedSkills: Array.isArray(parsed.completedSkills) ? parsed.completedSkills : [],
-          });
-          setSelectedDay(getCurrentDay(parsed.startDate));
+          };
+        }
+      }
+
+      const storedSimulatorValue = window.localStorage.getItem(SIMULATOR_STORAGE_KEY);
+      if (storedSimulatorValue) {
+        const parsed = JSON.parse(storedSimulatorValue) as Partial<SimulatorState>;
+        const normalizedInputs = normalizeInventoryInputs(parsed.inventoryInputs);
+        if (parsed.version === 1 && normalizedInputs) {
+          storedSimulator = {
+            version: 1,
+            inventoryInputs: normalizedInputs,
+            includeScope3: typeof parsed.includeScope3 === "boolean" ? parsed.includeScope3 : true,
+            industry: industries.includes(parsed.industry as (typeof industries)[number])
+              ? parsed.industry as string
+              : "制造业",
+          };
         }
       }
     } catch {
-      setStorageWarning(true);
-    } finally {
-      setStorageReady(true);
+      storageFailed = true;
     }
+
+    const loadTimer = window.setTimeout(() => {
+      if (storedProgress) {
+        setProgress(storedProgress);
+        setSelectedDay(getCurrentDay(storedProgress.startDate));
+      }
+      if (storedSimulator) {
+        setInventoryInputs(storedSimulator.inventoryInputs);
+        setIncludeScope3(storedSimulator.includeScope3);
+        setIndustry(storedSimulator.industry);
+      }
+      if (storageFailed) setStorageWarning(true);
+      setStorageReady(true);
+    }, 0);
+
+    return () => window.clearTimeout(loadTimer);
   }, []);
 
   useEffect(() => {
     if (!storageReady) return;
     try {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(progress));
+      window.localStorage.setItem(SIMULATOR_STORAGE_KEY, JSON.stringify({
+        version: 1,
+        inventoryInputs,
+        includeScope3,
+        industry,
+      } satisfies SimulatorState));
     } catch {
-      setStorageWarning(true);
+      const warningTimer = window.setTimeout(() => setStorageWarning(true), 0);
+      return () => window.clearTimeout(warningTimer);
     }
-  }, [progress, storageReady]);
+  }, [includeScope3, industry, inventoryInputs, progress, storageReady]);
 
   const lesson = lessons[selectedDay - 1];
   const completed = progress.completedDays.length;
@@ -284,7 +355,7 @@ export default function Home() {
             <label>
               模拟主体
               <select value={industry} onChange={(event) => setIndustry(event.target.value)}>
-                <option>制造业</option><option>商业楼宇</option><option>物流运输</option><option>数据中心</option>
+              {industries.map((option) => <option key={option}>{option}</option>)}
               </select>
             </label>
             <label className="switch-label">
