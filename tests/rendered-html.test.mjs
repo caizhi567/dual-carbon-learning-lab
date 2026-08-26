@@ -20,6 +20,9 @@ test("server renders the carbon learning workspace", async () => {
   const html = await response.text();
   assert.match(html, /<title>双碳每日学习工作台<\/title>/);
   assert.match(html, /30 天，从核算边界走到完整报告/);
+  assert.match(html, /专项咨询与节能实践/);
+  assert.match(html, /今日官方文件/);
+  assert.match(html, /碳汇项目/);
   assert.match(html, /企业温室气体核算实训/);
   assert.match(html, /模板中心：边学边用同一套成果/);
   assert.doesNotMatch(html, /Your site is taking shape|Building your site/);

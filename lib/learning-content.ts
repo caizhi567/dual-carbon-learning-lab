@@ -11,6 +11,36 @@ export type Lesson = {
   resource: { title: string; url: string };
 };
 
+export type SpecialLesson = {
+  id: string;
+  step: number;
+  title: string;
+  concept: string;
+  practice: string;
+  deliverable: string;
+  selfCheck: string;
+  workbook: string;
+  duration: string;
+  resource: { title: string; url: string };
+};
+
+export type SpecialTopic = {
+  id: string;
+  title: string;
+  subtitle: string;
+  outcome: string;
+  lessons: SpecialLesson[];
+};
+
+export type OfficialDocument = {
+  title: string;
+  source: string;
+  type: "PDF" | "官方标准页";
+  learn: string;
+  url: string;
+  verifiedOn: string;
+};
+
 export const learningStages = [
   { id: 1, days: "01-07", title: "建立核算框架", detail: "先把目标、气体、范围和边界讲清楚。" },
   { id: 2, days: "08-14", title: "收集数据与因子", detail: "让每个数字都有单位、来源和证据。" },
@@ -280,17 +310,225 @@ export const competencyChecklist = [
   "能形成 Word 报告与 PPT 汇报",
 ];
 
+const specialVerifiedOn = "2026-08-26";
+
+export const officialDocuments: OfficialDocument[] = [
+  {
+    title: "温室气体自愿减排项目方法学：造林碳汇",
+    source: "生态环境部",
+    type: "PDF",
+    learn: "重点看适用条件、项目边界、基准线、额外性、碳库选择、监测与核查要求。",
+    url: "https://www.mee.gov.cn/xxgk2018/xxgk/xxgk06/202310/W020231024631535201815.pdf",
+    verifiedOn: specialVerifiedOn,
+  },
+  {
+    title: "工业其他行业企业温室气体排放核算方法与报告指南（试行）",
+    source: "国家发展改革委",
+    type: "PDF",
+    learn: "用于练习通用工业企业的边界、排放源、计算、质量保证和报告结构。",
+    url: "https://www.ndrc.gov.cn/xxgk/zcfb/tz/201511/W020190905506438889540.pdf",
+    verifiedOn: specialVerifiedOn,
+  },
+  {
+    title: "企业温室气体排放报告核查指南（试行）",
+    source: "生态环境部",
+    type: "PDF",
+    learn: "从核查方视角学习文件评审、现场核查、证据判断、问题关闭和复核。",
+    url: "https://www.mee.gov.cn/xxgk2018/xxgk/xxgk06/202103/W020210329546745446406.pdf",
+    verifiedOn: specialVerifiedOn,
+  },
+  {
+    title: "GB/T 32150-2025 工业企业温室气体排放核算和报告通则",
+    source: "全国标准信息公共服务平台",
+    type: "官方标准页",
+    learn: "核对现行标准状态、适用范围、核算流程、质量保证和报告要求。",
+    url: standardUrl,
+    verifiedOn: specialVerifiedOn,
+  },
+  {
+    title: "国家级零碳园区建设指标体系（试行）",
+    source: "国家发展改革委",
+    type: "PDF",
+    learn: "掌握单位能耗碳排放、清洁能源占比、资源循环利用等核心与引导指标。",
+    url: "https://www.ndrc.gov.cn/xwdt/tzgg/202507/P020250708510068921321.pdf",
+    verifiedOn: specialVerifiedOn,
+  },
+  {
+    title: "零碳园区碳排放核算方法（试行）",
+    source: "国家发展改革委",
+    type: "PDF",
+    learn: "学习园区边界、能源活动、工业过程、净受入电热和数据来源要求。",
+    url: "https://www.ndrc.gov.cn/xwdt/tzgg/202507/P020250708510069092944.pdf",
+    verifiedOn: specialVerifiedOn,
+  },
+  {
+    title: "重点用能产品设备能效先进水平、节能水平和准入水平（2024年版）",
+    source: "国家发展改革委等六部门",
+    type: "PDF",
+    learn: "为电机、变压器、锅炉、空压机等设备技改确定能效对标依据。",
+    url: "https://www.ndrc.gov.cn/xxgk/zcfb/ghxwj/202402/P020240207565694124092.pdf",
+    verifiedOn: specialVerifiedOn,
+  },
+  {
+    title: "工业重点领域能效标杆水平和基准水平（2023年版）",
+    source: "国家发展改革委等五部门",
+    type: "PDF",
+    learn: "判断重点行业当前能效位置，确定改造优先级和目标水平。",
+    url: "https://www.ndrc.gov.cn/xxgk/zcfb/tz/202307/P020230704381062435004.pdf",
+    verifiedOn: specialVerifiedOn,
+  },
+  {
+    title: "GB/T 28750-2012 节能量测量和验证技术通则",
+    source: "全国标准信息公共服务平台",
+    type: "官方标准页",
+    learn: "建立基准期、报告期和调整项意识，避免把产量或工况变化误算成节能量。",
+    url: "https://std.samr.gov.cn/gb/search/gbDetailed?id=71F772D7E145D3A7E05397BE0A0AB82A",
+    verifiedOn: specialVerifiedOn,
+  },
+];
+
+export const specialTopics: SpecialTopic[] = [
+  {
+    id: "carbon-sink",
+    title: "碳汇项目",
+    subtitle: "从生态碳汇概念走到项目初筛",
+    outcome: "完成一份不夸大可开发性的碳汇项目初筛表和监测资料清单。",
+    lessons: [
+      {
+        id: "carbon-sink-1", step: 1, title: "先分清碳库、碳汇与减排量",
+        concept: "碳库是储存碳的载体，碳汇描述吸收过程，项目减排量还需满足方法学的边界、基准线、额外性和监测要求。企业拥有林地不等于已经获得可交易减排量。",
+        practice: "选择一个林地案例，写出项目活动、拟采用方法学、项目边界、权属证明和当前植被状态。",
+        deliverable: "项目基本信息卡和适用性初判。", selfCheck: "是否把生态碳储量直接当作可交易减排量？",
+        workbook: "Excel：16_碳汇项目筛查；Word：专项 A", duration: "20 分钟",
+        resource: { title: "造林碳汇方法学", url: officialDocuments[0].url },
+      },
+      {
+        id: "carbon-sink-2", step: 2, title: "做边界、基准线与额外性筛查",
+        concept: "项目初筛应同时判断地理边界、土地合格性、基准线情景、额外性、泄漏风险和碳库选择，任一关键条件不清楚都应列为待核实。",
+        practice: "依据方法学逐项填写适用条件，给每项标记符合、不符合或待核实，并记录证据名称。",
+        deliverable: "方法学适用性与风险清单。", selfCheck: "待核实事项是否被误标为符合？",
+        workbook: "Excel：16_碳汇项目筛查", duration: "25 分钟",
+        resource: { title: "生态环境部方法学发布说明", url: "https://www.mee.gov.cn/ywgz/ydqhbh/wsqtkz/202310/t20231025_1043940.shtml" },
+      },
+      {
+        id: "carbon-sink-3", step: 3, title: "形成监测计划与交付边界",
+        concept: "咨询交付应说明样地、树种、面积、监测频次、数据责任、质量控制和审定核查接口，同时明确初筛不是审定结论。",
+        practice: "列出至少六项监测数据及责任人，为权属、火灾、病虫害、重复计算和长期维护建立风险记录。",
+        deliverable: "监测资料清单、风险登记和初筛结论。", selfCheck: "是否清楚标注了专业审定与核查边界？",
+        workbook: "Word：专项 A；PPT：碳汇项目初筛", duration: "30 分钟",
+        resource: { title: "造林碳汇方法学", url: officialDocuments[0].url },
+      },
+    ],
+  },
+  {
+    id: "inventory-consulting",
+    title: "碳盘查咨询",
+    subtitle: "从项目启动走到可复核交付",
+    outcome: "完成咨询工作计划、资料与访谈清单、问题台账和交付复核表。",
+    lessons: [
+      {
+        id: "inventory-consulting-1", step: 1, title: "定义咨询范围与交付物",
+        concept: "盘查咨询先明确主体、期间、用途、采用标准、组织边界、核算范围、重要性和交付物，不能边收数据边改变口径。",
+        practice: "写一页项目启动单，列明客户目标、场所、时间表、双方责任、假设和不包含事项。",
+        deliverable: "项目任务书和 RACI 责任表。", selfCheck: "强制履约、自愿盘查与产品碳足迹是否被混为同一任务？",
+        workbook: "Excel：17_盘查咨询管理；Word：专项 B", duration: "20 分钟",
+        resource: { title: "工业其他行业核算指南", url: officialDocuments[1].url },
+      },
+      {
+        id: "inventory-consulting-2", step: 2, title: "组织访谈、现场盘查与证据链",
+        concept: "资料清单应对应排放源，现场盘查用于确认设备、计量点和控制关系，证据编号把原始记录、活动数据和计算底稿连起来。",
+        practice: "为能源、设备、采购、差旅和财务部门各写三个访谈问题，并建立缺失资料和现场发现台账。",
+        deliverable: "资料清单、访谈纪要、现场发现与证据索引。", selfCheck: "每个关键数字能否追溯到原始凭证和责任部门？",
+        workbook: "Excel：17_盘查咨询管理、08_证据清单", duration: "30 分钟",
+        resource: { title: "企业温室气体排放报告核查指南", url: officialDocuments[2].url },
+      },
+      {
+        id: "inventory-consulting-3", step: 3, title: "关闭问题并完成客户交付",
+        concept: "报告发布前应关闭边界、单位、因子、重复计算、异常波动和证据缺失问题，并让复核人员独立复算关键结果。",
+        practice: "选择五条计算记录进行穿行复核，为未关闭问题设置责任人、截止日期和对结论的影响。",
+        deliverable: "复核记录、问题关闭表、报告和管理层汇报。", selfCheck: "是否存在未关闭的阻断问题却仍发布结论？",
+        workbook: "Word：专项 B；Excel：11_质量检查；PPT：专项咨询总览", duration: "35 分钟",
+        resource: { title: "GB/T 32150-2025 官方标准页", url: officialDocuments[3].url },
+      },
+    ],
+  },
+  {
+    id: "zero-carbon-park",
+    title: "零碳园区",
+    subtitle: "从园区基线走到建设路线图",
+    outcome: "完成园区边界、指标诊断、重点项目库和分阶段路线图。",
+    lessons: [
+      {
+        id: "zero-carbon-park-1", step: 1, title: "先把园区边界和口径定清楚",
+        concept: "零碳园区需要明确四至边界、建设与管理主体、核算年度、能源活动和工业过程范围。零碳声明不能替代排放核算和减排路径。",
+        practice: "画出园区组织与地理边界，列出园内企业、公共设施、能源站和净受入电热。",
+        deliverable: "园区边界表和数据责任图。", selfCheck: "是否遗漏园区公共能源设施或把园外企业误纳入？",
+        workbook: "Excel：18_零碳园区诊断；Word：专项 C", duration: "25 分钟",
+        resource: { title: "零碳园区碳排放核算方法", url: officialDocuments[5].url },
+      },
+      {
+        id: "zero-carbon-park-2", step: 2, title: "建立能碳基线并诊断指标差距",
+        concept: "诊断不仅看总排放，还要看单位能耗碳排放、清洁能源占比、重点设备能效、余热余压利用、固废和水资源循环等指标。",
+        practice: "录入园区年度综合能耗、碳排放和清洁能源数据，对照国家级指标标记达标、差距或数据缺失。",
+        deliverable: "园区指标基线和差距清单。", selfCheck: "数据缺失是否被当作已达标？",
+        workbook: "Excel：18_零碳园区诊断", duration: "30 分钟",
+        resource: { title: "国家级零碳园区建设指标体系", url: officialDocuments[4].url },
+      },
+      {
+        id: "zero-carbon-park-3", step: 3, title: "形成项目库和分阶段路线",
+        concept: "路线图应同时覆盖能源结构、节能改造、产业优化、资源循环、基础设施、绿色交通和能碳管理，并设置责任人、资金、里程碑和监测指标。",
+        practice: "把诊断差距转成近期、中期、远期项目库，为每项措施填写投资、减排潜力、依赖条件和责任主体。",
+        deliverable: "零碳园区项目库与建设路线图。", selfCheck: "项目是否都有可验证的目标和年度复盘机制？",
+        workbook: "Word：专项 C；Excel：18_零碳园区诊断；PPT：零碳园区建设路线", duration: "35 分钟",
+        resource: { title: "关于开展零碳园区建设的通知", url: "https://www.ndrc.gov.cn/xwdt/tzgg/202507/t20250708_1399057_ext.html" },
+      },
+    ],
+  },
+  {
+    id: "energy-retrofit",
+    title: "节能技改",
+    subtitle: "从能耗诊断走到项目测算与验证",
+    outcome: "完成一个可追溯的技改方案比选、节能减排测算和实施建议。",
+    lessons: [
+      {
+        id: "energy-retrofit-1", step: 1, title: "识别设备与系统节能机会",
+        concept: "节能诊断要把能源账单、设备台账、运行时间、负荷率、效率和工艺需求放在一起，优先定位高耗能、低效率和可控制的系统。",
+        practice: "从电机、空压机、锅炉、制冷、照明或余热系统中选择一项，记录当前效率、运行工况和对标水平。",
+        deliverable: "设备能效诊断卡和机会清单。", selfCheck: "是否只凭设备铭牌判断实际运行效率？",
+        workbook: "Excel：19_节能技改测算；Word：专项 D", duration: "25 分钟",
+        resource: { title: "重点用能产品设备能效水平（2024年版）", url: officialDocuments[6].url },
+      },
+      {
+        id: "energy-retrofit-2", step: 2, title: "测算节能量、减排量和回收期",
+        concept: "基础公式是基准能耗减改造后能耗。还应考虑产量、天气、运行时间等调整项，再用适用排放因子换算减排量。",
+        practice: "录入基准期与改造后能耗、能源价格、排放因子和投资，计算年节能量、年节省费用、减排量和静态回收期。",
+        deliverable: "可审计的技改经济与碳效测算。", selfCheck: "产量变化造成的能耗下降是否被误算为节能量？",
+        workbook: "Excel：19_节能技改测算", duration: "30 分钟",
+        resource: { title: "GB/T 28750-2012 官方标准页", url: officialDocuments[8].url },
+      },
+      {
+        id: "energy-retrofit-3", step: 3, title: "比较方案并设计测量验证",
+        concept: "方案决策需要同时比较技术可行性、投资、回收期、停产影响、维护能力、减排潜力和实施风险，并在实施前约定测量与验证方法。",
+        practice: "比较两个候选方案，设定基准期、报告期、计量点、调整项、责任人和验收条件。",
+        deliverable: "方案比选表、实施计划和测量验证要点。", selfCheck: "是否在改造前保存了足够的基准数据？",
+        workbook: "Word：专项 D；Excel：19_节能技改测算；PPT：节能技改项目组合", duration: "35 分钟",
+        resource: { title: "工业重点领域能效标杆水平（2023年版）", url: officialDocuments[7].url },
+      },
+    ],
+  },
+];
+
 export const templates = [
   {
-    kind: "Word", title: "核算流程与报告模板", detail: "69 页中文流程、填写说明、检查表和正式报告结构。",
+    kind: "Word", title: "核算流程与专项咨询模板", detail: "78 页企业盘查主流程，并新增碳汇、盘查咨询、零碳园区和节能技改章节。",
     use: "先阅读流程，最后用它形成正式报告。", href: "/templates/enterprise-ghg-process-and-report-template.docx",
   },
   {
-    kind: "Excel", title: "企业核算工作底稿", detail: "15 张工作表，负责数据、因子、计算、证据、质控和发布区。",
+    kind: "Excel", title: "企业核算与专项工作底稿", detail: "共 19 张工作表，新增 4 张专项表，包含诊断、项目管理和技改公式。",
     use: "作为唯一计算源，实操时优先填写。", href: "/templates/enterprise-ghg-accounting-workbook.xlsx",
   },
   {
-    kind: "PPT", title: "核算报告汇报模板", detail: "12 页管理层汇报结构，展示总量、构成、质量和行动。",
+    kind: "PPT", title: "核算与专项咨询汇报模板", detail: "共 16 页，在管理层核算汇报后新增 4 页专项诊断、路线与项目组合页面。",
     use: "核算完成后，从 Excel 发布区提取结论。", href: "/templates/enterprise-ghg-report-presentation.pptx",
   },
 ];
@@ -348,6 +586,23 @@ export const resourceGroups: { category: string; links: LearningResource[] }[] =
     links: [
       { title: "产品碳足迹管理体系进展报告（2026）", source: "生态环境部", type: "官方进展", summary: "了解产品碳足迹因子、标识认证、国际衔接和平台建设进展。", read: "本课程不做产品核算，但可用于理解供应链要求。", url: "https://www.mee.gov.cn/ywgz/ydqhbh/wsqtkz/202606/W020260617335466326025.pdf", verifiedOn },
       { title: "GHG Protocol 范围三标准", source: "GHG Protocol", type: "价值链方法", summary: "学习 15 类范围三排放的筛查、边界和披露原则。", read: "先做完整性筛查，再选择优先核算类别。", url: "https://ghgprotocol.org/corporate-value-chain-scope-3-standard", verifiedOn },
+    ],
+  },
+  {
+    category: "碳汇与盘查咨询",
+    links: [
+      { title: officialDocuments[0].title, source: officialDocuments[0].source, type: "碳汇方法学", summary: "用于判断造林碳汇项目的适用条件，并学习项目边界、基准线、额外性、监测和核查。", read: officialDocuments[0].learn, url: officialDocuments[0].url, verifiedOn },
+      { title: officialDocuments[1].title, source: officialDocuments[1].source, type: "行业指南", summary: "适合练习通用工业企业的核算边界、排放源、数据质量和报告结构。", read: officialDocuments[1].learn, url: officialDocuments[1].url, verifiedOn },
+      { title: officialDocuments[2].title, source: officialDocuments[2].source, type: "核查指南", summary: "从核查方视角反向检查咨询底稿、证据链和问题关闭是否充分。", read: officialDocuments[2].learn, url: officialDocuments[2].url, verifiedOn },
+    ],
+  },
+  {
+    category: "零碳园区与节能技改",
+    links: [
+      { title: officialDocuments[4].title, source: officialDocuments[4].source, type: "园区指标", summary: "国家级零碳园区建设的核心指标和资源循环利用等引导指标。", read: officialDocuments[4].learn, url: officialDocuments[4].url, verifiedOn },
+      { title: officialDocuments[5].title, source: officialDocuments[5].source, type: "园区核算", summary: "园区能源活动、工业过程和电热净受入碳排放的试行核算方法。", read: officialDocuments[5].learn, url: officialDocuments[5].url, verifiedOn },
+      { title: officialDocuments[6].title, source: officialDocuments[6].source, type: "设备能效", summary: "用于电机、锅炉、空压机等重点用能设备的能效普查和改造对标。", read: officialDocuments[6].learn, url: officialDocuments[6].url, verifiedOn },
+      { title: officialDocuments[7].title, source: officialDocuments[7].source, type: "行业能效", summary: "用于重点工业领域能效水平诊断和技术改造目标设定。", read: officialDocuments[7].learn, url: officialDocuments[7].url, verifiedOn },
     ],
   },
 ];

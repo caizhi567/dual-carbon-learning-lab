@@ -5,8 +5,10 @@ import {
   competencyChecklist,
   learningStages,
   lessons,
+  officialDocuments,
   resourceGroups,
   resourceVerifiedOn,
+  specialTopics,
   templates,
 } from "../lib/learning-content";
 import {
@@ -27,6 +29,7 @@ type ProgressState = {
   startDate: string;
   completedDays: number[];
   completedSkills: string[];
+  completedSpecialLessons: string[];
 };
 
 type SimulatorState = {
@@ -84,6 +87,7 @@ export default function Home() {
     startDate: todayString(),
     completedDays: [],
     completedSkills: [],
+    completedSpecialLessons: [],
   });
   const [selectedDay, setSelectedDay] = useState(1);
   const [showAnswer, setShowAnswer] = useState(false);
@@ -93,6 +97,7 @@ export default function Home() {
   const [includeScope3, setIncludeScope3] = useState(true);
   const [industry, setIndustry] = useState("制造业");
   const [activeResourceGroup, setActiveResourceGroup] = useState(0);
+  const [activeSpecialTopic, setActiveSpecialTopic] = useState(0);
   const [copyStatus, setCopyStatus] = useState("复制报告摘要");
 
   useEffect(() => {
@@ -109,6 +114,7 @@ export default function Home() {
             startDate: parsed.startDate,
             completedDays: parsed.completedDays.filter((day) => Number.isInteger(day) && day >= 1 && day <= 30),
             completedSkills: Array.isArray(parsed.completedSkills) ? parsed.completedSkills : [],
+            completedSpecialLessons: Array.isArray(parsed.completedSpecialLessons) ? parsed.completedSpecialLessons : [],
           };
         }
       }
@@ -169,6 +175,8 @@ export default function Home() {
   const completed = progress.completedDays.length;
   const completion = Math.round((completed / lessons.length) * 100);
   const currentStage = useMemo(() => learningStages.find((stage) => stage.id === lesson.stage), [lesson.stage]);
+  const todayOfficialDocument = officialDocuments[(selectedDay - 1) % officialDocuments.length];
+  const specialTopic = specialTopics[activeSpecialTopic];
   const inventory = useMemo(() => calculateInventory(inventoryInputs, includeScope3), [inventoryInputs, includeScope3]);
 
   const reportSummary = inventory.valid
@@ -199,6 +207,15 @@ export default function Home() {
     }));
   }
 
+  function toggleSpecialLesson(lessonId: string) {
+    setProgress((current) => ({
+      ...current,
+      completedSpecialLessons: current.completedSpecialLessons.includes(lessonId)
+        ? current.completedSpecialLessons.filter((item) => item !== lessonId)
+        : [...current.completedSpecialLessons, lessonId],
+    }));
+  }
+
   function updateSource(key: SourceKey, patch: Partial<SourceInput>) {
     setInventoryInputs((current) => ({ ...current, [key]: { ...current[key], ...patch } }));
   }
@@ -225,6 +242,7 @@ export default function Home() {
         </a>
         <nav aria-label="主要功能">
           <a href="#roadmap">30 天课程</a>
+          <a href="#special">专项实训</a>
           <a href="#simulator">核算实训</a>
           <a href="#templates">模板中心</a>
           <a href="#resources">行业资源</a>
@@ -279,6 +297,17 @@ export default function Home() {
           <a className="lesson-resource" href={lesson.resource.url} target="_blank" rel="noreferrer">
             今日延伸：{lesson.resource.title} ↗
           </a>
+          <div className="official-download">
+            <div>
+              <span>今日官方文件 · {todayOfficialDocument.type}</span>
+              <strong>{todayOfficialDocument.title}</strong>
+              <p>{todayOfficialDocument.learn}</p>
+              <small>{todayOfficialDocument.source} · 核验 {todayOfficialDocument.verifiedOn}</small>
+            </div>
+            <a href={todayOfficialDocument.url} target="_blank" rel="noreferrer" download={todayOfficialDocument.type === "PDF" ? "" : undefined}>
+              {todayOfficialDocument.type === "PDF" ? "官网下载 ↓" : "打开标准页 ↗"}
+            </a>
+          </div>
           <div className="lesson-actions">
             <button type="button" className="secondary-button" disabled={selectedDay === 1} onClick={() => selectLesson(selectedDay - 1)}>← 上一课</button>
             <button type="button" className="primary-button" onClick={toggleCompleted}>
@@ -340,6 +369,60 @@ export default function Home() {
                 </div>
               </article>
             ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="page-section special-section" id="special">
+        <div className="content-width">
+          <div className="section-heading special-heading">
+            <div>
+              <p className="eyebrow">SPECIAL PRACTICE TRACKS</p>
+              <h2>专项咨询与节能实践</h2>
+              <p>每个专题按“知识、操作、成果”学习三天。完成后，把成果直接填进配套模板。</p>
+            </div>
+            <div className="special-progress">
+              <strong>{progress.completedSpecialLessons.length}</strong>
+              <span>/ 12 课已完成</span>
+            </div>
+          </div>
+          <div className="special-tabs" role="tablist" aria-label="专项学习主题">
+            {specialTopics.map((topic, index) => (
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeSpecialTopic === index}
+                className={activeSpecialTopic === index ? "active" : ""}
+                key={topic.id}
+                onClick={() => setActiveSpecialTopic(index)}
+              >
+                <strong>{topic.title}</strong>
+                <span>{topic.subtitle}</span>
+              </button>
+            ))}
+          </div>
+          <div className="special-outcome"><span>完成成果</span><strong>{specialTopic.outcome}</strong></div>
+          <div className="special-lessons">
+            {specialTopic.lessons.map((item) => {
+              const isCompleted = progress.completedSpecialLessons.includes(item.id);
+              return (
+                <article key={item.id} className={isCompleted ? "completed" : ""}>
+                  <div className="special-lesson-title">
+                    <span>第 {item.step} 天 · {item.duration}</span>
+                    <strong>{item.title}</strong>
+                  </div>
+                  <div><span>要懂</span><p>{item.concept}</p></div>
+                  <div><span>要做</span><p>{item.practice}</p></div>
+                  <div className="deliverable"><span>交付成果</span><p>{item.deliverable}</p></div>
+                  <small>自检：{item.selfCheck}</small>
+                  <small>对应模板：{item.workbook}</small>
+                  <footer>
+                    <a href={item.resource.url} target="_blank" rel="noreferrer">官方资料 ↗</a>
+                    <button type="button" onClick={() => toggleSpecialLesson(item.id)}>{isCompleted ? "已完成 ✓" : "标记完成"}</button>
+                  </footer>
+                </article>
+              );
+            })}
           </div>
         </div>
       </section>

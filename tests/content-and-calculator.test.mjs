@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { lessons, resourceGroups, templates } from "../lib/learning-content.ts";
+import { lessons, officialDocuments, resourceGroups, specialTopics, templates } from "../lib/learning-content.ts";
 import { calculateInventory, defaultInventoryInputs, sourceDefinitions } from "../lib/carbon-calculator.ts";
 
 test("30-day curriculum is complete and ordered", () => {
@@ -21,6 +21,32 @@ test("resources and template downloads have complete metadata", () => {
     assert.ok(resource.source && resource.summary && resource.read);
   }
   assert.deepEqual(templates.map((template) => template.kind), ["Word", "Excel", "PPT"]);
+});
+
+test("special learning tracks and official downloads are complete", () => {
+  assert.deepEqual(specialTopics.map((topic) => topic.id), [
+    "carbon-sink",
+    "inventory-consulting",
+    "zero-carbon-park",
+    "energy-retrofit",
+  ]);
+  const specialLessons = specialTopics.flatMap((topic) => topic.lessons);
+  assert.equal(specialLessons.length, 12);
+  assert.equal(new Set(specialLessons.map((lesson) => lesson.id)).size, 12);
+  for (const topic of specialTopics) {
+    assert.equal(topic.lessons.length, 3);
+    assert.deepEqual(topic.lessons.map((lesson) => lesson.step), [1, 2, 3]);
+    for (const lesson of topic.lessons) {
+      assert.ok(lesson.concept && lesson.practice && lesson.deliverable && lesson.selfCheck && lesson.workbook);
+      assert.match(lesson.resource.url, /^https:\/\//);
+    }
+  }
+  assert.ok(officialDocuments.length >= 8);
+  for (const document of officialDocuments) {
+    assert.match(document.url, /^https:\/\//);
+    assert.match(document.verifiedOn, /^\d{4}-\d{2}-\d{2}$/);
+    assert.ok(document.title && document.source && document.learn);
+  }
 });
 
 test("teaching case reproduces the template totals", () => {
