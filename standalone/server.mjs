@@ -71,7 +71,8 @@ export function createStandaloneServer({ webRoot = defaultWebRoot } = {}) {
       return;
     }
 
-    const filePath = resolveStaticPath(webRoot, requestUrl.pathname);
+    const pagePath = requestUrl.pathname === "/learn" || requestUrl.pathname === "/practice" ? "/" : requestUrl.pathname;
+    const filePath = resolveStaticPath(webRoot, pagePath);
     if (!filePath) {
       sendJson(response, 400, { error: "Invalid path" });
       return;

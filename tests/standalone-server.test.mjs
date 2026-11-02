@@ -50,6 +50,12 @@ test("standalone server exposes health, page, and template downloads", async () 
     assert.match(page, /<title>学习双碳<\/title>/);
     assert.match(page, /30 天，从核算边界走到完整报告/);
 
+    for (const route of ["/learn", "/practice"]) {
+      const routeResponse = await fetch(`${baseUrl}${route}`);
+      assert.equal(routeResponse.status, 200);
+      assert.match(await routeResponse.text(), /<div id="root">/);
+    }
+
     const templateResponse = await fetch(
       `${baseUrl}/templates/enterprise-ghg-accounting-workbook.xlsx`,
     );
