@@ -2,30 +2,48 @@ import assert from "node:assert/strict";
 import { access, readFile, stat } from "node:fs/promises";
 import test from "node:test";
 
-async function render() {
+async function render(path = "/") {
   const workerUrl = new URL("../dist/server/index.js", import.meta.url);
   workerUrl.searchParams.set("test", `${process.pid}-${Date.now()}`);
   const { default: worker } = await import(workerUrl.href);
   return worker.fetch(
-    new Request("http://localhost/", { headers: { accept: "text/html" } }),
+    new Request(`http://localhost${path}`, { headers: { accept: "text/html" } }),
     { ASSETS: { fetch: async () => new Response("Not found", { status: 404 }) } },
     { waitUntil() {}, passThroughOnException() {} },
   );
 }
 
-test("server renders the carbon learning workspace", async () => {
+test("server renders the home dashboard", async () => {
   const response = await render();
   assert.equal(response.status, 200);
   assert.match(response.headers.get("content-type") ?? "", /^text\/html\b/i);
   const html = await response.text();
-  assert.match(html, /<title>双碳每日学习工作台<\/title>/);
+  assert.match(html, /<title>双碳学习与实践平台<\/title>/);
+  assert.match(html, /学习中心/);
+  assert.match(html, /实践中心/);
+  assert.match(html, /最近项目/);
+  assert.doesNotMatch(html, /Your site is taking shape|Building your site/);
+});
+
+test("server renders the preserved learning center", async () => {
+  const response = await render("/learn");
+  assert.equal(response.status, 200);
+  const html = await response.text();
   assert.match(html, /30 天，从核算边界走到完整报告/);
   assert.match(html, /专项咨询与节能实践/);
   assert.match(html, /今日官方文件/);
   assert.match(html, /碳汇项目/);
   assert.match(html, /企业温室气体核算实训/);
   assert.match(html, /模板中心：边学边用同一套成果/);
-  assert.doesNotMatch(html, /Your site is taking shape|Building your site/);
+});
+
+test("server renders the practice center", async () => {
+  const response = await render("/practice");
+  assert.equal(response.status, 200);
+  const html = await response.text();
+  assert.match(html, /新建项目/);
+  assert.match(html, /CCER 造林碳汇/);
+  assert.match(html, /计算工具箱/);
 });
 
 test("deployment assets include all three templates and social metadata", async () => {

@@ -314,12 +314,12 @@ const specialVerifiedOn = "2026-08-26";
 
 export const officialDocuments: OfficialDocument[] = [
   {
-    title: "温室气体自愿减排项目方法学：造林碳汇",
-    source: "生态环境部",
+    title: "温室气体自愿减排项目方法学：造林碳汇 V02（2026）",
+    source: "生态环境部 / 国家林草局",
     type: "PDF",
-    learn: "重点看适用条件、项目边界、基准线、额外性、碳库选择、监测与核查要求。",
-    url: "https://www.mee.gov.cn/xxgk2018/xxgk/xxgk06/202310/W020231024631535201815.pdf",
-    verifiedOn: specialVerifiedOn,
+    learn: "先核对施行时间和旧项目衔接，再看土地合格性、权属、边界、额外性与监测要求。",
+    url: "https://www.mee.gov.cn/xxgk2018/xxgk/xxgk06/202610/W020261010335705613030.pdf",
+    verifiedOn: "2026-11-02",
   },
   {
     title: "工业其他行业企业温室气体排放核算方法与报告指南（试行）",
@@ -385,6 +385,22 @@ export const officialDocuments: OfficialDocument[] = [
     url: "https://std.samr.gov.cn/gb/search/gbDetailed?id=71F772D7E145D3A7E05397BE0A0AB82A",
     verifiedOn: specialVerifiedOn,
   },
+  {
+    title: "造林碳汇方法学 2023 版（历史版本）",
+    source: "生态环境部",
+    type: "PDF",
+    learn: "仅用于比对版本和判断已登记项目的衔接，不应默认用于新项目。",
+    url: "https://www.mee.gov.cn/xxgk2018/xxgk/xxgk06/202310/W020231024631535201815.pdf",
+    verifiedOn: "2026-11-02",
+  },
+  {
+    title: "GB/T 47443-2026 温室气体声明的核查和审定通用要求与指南",
+    source: "全国标准信息公共服务平台",
+    type: "官方标准页",
+    learn: "学习核查计划、证据、风险判断与核查结论；注意与具体行业指南配合使用。",
+    url: "https://std.samr.gov.cn/gb/search/gbDetailed?id=oc44qyT6%2F%2BU%3D&mode=p",
+    verifiedOn: "2026-11-02",
+  },
 ];
 
 export const specialTopics: SpecialTopic[] = [
@@ -408,7 +424,7 @@ export const specialTopics: SpecialTopic[] = [
         practice: "依据方法学逐项填写适用条件，给每项标记符合、不符合或待核实，并记录证据名称。",
         deliverable: "方法学适用性与风险清单。", selfCheck: "待核实事项是否被误标为符合？",
         workbook: "Excel：16_碳汇项目筛查", duration: "25 分钟",
-        resource: { title: "生态环境部方法学发布说明", url: "https://www.mee.gov.cn/ywgz/ydqhbh/wsqtkz/202310/t20231025_1043940.shtml" },
+        resource: { title: "造林碳汇 V02 发布说明", url: "https://www.mee.gov.cn/xxgk2018/xxgk/xxgk06/202610/t20261010_1175960.html" },
       },
       {
         id: "carbon-sink-3", step: 3, title: "形成监测计划与交付边界",
@@ -569,7 +585,8 @@ export const resourceGroups: { category: string; links: LearningResource[] }[] =
     category: "碳市场与行业动态",
     links: [
       { title: "全国碳市场管理平台", source: "全国碳市场", type: "官方平台", summary: "查询全国碳市场管理、履约和相关业务入口。", read: "先确认企业是否属于重点排放单位和适用行业。", url: "https://www.cets.org.cn", verifiedOn },
-      { title: "全国碳市场发展报告（2025）", source: "生态环境部", type: "行业报告", summary: "系统了解强制碳市场与自愿减排市场的制度和运行进展。", read: "重点看覆盖行业、数据质量和市场建设章节。", url: "https://www.mee.gov.cn/ywgz/ydqhbh/wsqtkz/202509/W020250927515316322073.pdf", verifiedOn },
+      { title: "全国碳市场发展报告（2026）", source: "生态环境部", type: "行业报告", summary: "了解全国强制碳市场和自愿减排市场的最新建设进展。", read: "重点看覆盖行业、数据质量和 CCER 进展。", url: "https://www.mee.gov.cn/ywgz/ydqhbh/wsqtkz/202609/t20260920_1166890.shtml", verifiedOn: "2026-11-02" },
+      { title: "全国碳市场发展报告（2025）", source: "生态环境部", type: "历史报告", summary: "用于对比上一年度市场建设情况。", read: "结合 2026 年报告看制度和覆盖范围变化。", url: "https://www.mee.gov.cn/ywgz/ydqhbh/wsqtkz/202509/W020250927515316322073.pdf", verifiedOn },
       { title: "上海环境能源交易所", source: "上海环境能源交易所", type: "交易机构", summary: "关注全国及地方碳市场规则、公告和市场信息。", read: "用于理解交易环节，不替代核算报告规范。", url: "https://www.cneeex.com/", verifiedOn },
     ],
   },
@@ -594,6 +611,7 @@ export const resourceGroups: { category: string; links: LearningResource[] }[] =
       { title: officialDocuments[0].title, source: officialDocuments[0].source, type: "碳汇方法学", summary: "用于判断造林碳汇项目的适用条件，并学习项目边界、基准线、额外性、监测和核查。", read: officialDocuments[0].learn, url: officialDocuments[0].url, verifiedOn },
       { title: officialDocuments[1].title, source: officialDocuments[1].source, type: "行业指南", summary: "适合练习通用工业企业的核算边界、排放源、数据质量和报告结构。", read: officialDocuments[1].learn, url: officialDocuments[1].url, verifiedOn },
       { title: officialDocuments[2].title, source: officialDocuments[2].source, type: "核查指南", summary: "从核查方视角反向检查咨询底稿、证据链和问题关闭是否充分。", read: officialDocuments[2].learn, url: officialDocuments[2].url, verifiedOn },
+      { title: officialDocuments[10].title, source: officialDocuments[10].source, type: "国家标准", summary: "温室气体声明核查和审定的通用要求，2026 年 11 月实施。", read: officialDocuments[10].learn, url: officialDocuments[10].url, verifiedOn: officialDocuments[10].verifiedOn },
     ],
   },
   {

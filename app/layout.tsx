@@ -14,21 +14,21 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://dual-carbon-daily-lab.caizhi109.chatgpt.site"),
-  title: "双碳每日学习工作台",
-  description: "30天学习双碳知识，练习企业温室气体核算，并使用Word、Excel、PPT模板完成报告初稿。",
+  title: "双碳学习与实践平台",
+  description: "学习双碳知识，建立碳核算与碳汇项目，追溯计算过程并导出内部报告。",
   openGraph: {
-    title: "双碳每日学习工作台",
-    description: "30天从基础到企业碳核算实操",
+    title: "双碳学习与实践平台",
+    description: "双碳学习、专业计算、项目实践与数据管理",
     url: "/",
-    siteName: "双碳每日学习工作台",
+    siteName: "双碳学习与实践平台",
     locale: "zh_CN",
     type: "website",
     images: [{ url: "/og.png", width: 1200, height: 630, alt: "双碳每日学习工作台" }],
   },
   twitter: {
     card: "summary_large_image",
-    title: "双碳每日学习工作台",
-    description: "30天从基础到企业碳核算实操",
+    title: "双碳学习与实践平台",
+    description: "双碳学习、专业计算、项目实践与数据管理",
     images: ["/og.png"],
   },
   icons: {
