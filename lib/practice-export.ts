@@ -1,5 +1,5 @@
-import type { PracticeProject, RowResult, CcerYear } from "./practice";
-import { moduleNames } from "./practice";
+import type { PracticeProject, RowResult, CcerYear } from "./practice.ts";
+import { moduleNames } from "./practice.ts";
 
 function download(blob: Blob, filename: string) {
   const url = URL.createObjectURL(blob);
@@ -16,7 +16,7 @@ export function exportProjectJson(project: PracticeProject) {
   download(new Blob([JSON.stringify([project], null, 2)], { type: "application/json" }), `${project.name || "双碳项目"}.json`);
 }
 
-export async function exportProjectExcel(project: PracticeProject, results: RowResult[], years: CcerYear[]) {
+export async function buildProjectExcel(project: PracticeProject, results: RowResult[], years: CcerYear[]) {
   const ExcelJS = (await import("exceljs")).default;
   const workbook = new ExcelJS.Workbook();
   workbook.creator = "双碳学习与实践平台";
@@ -52,7 +52,11 @@ export async function exportProjectExcel(project: PracticeProject, results: RowR
     for (const year of years) forecast.addRow([year.year, year.project, year.baseline, year.emissions, year.leakage, year.net, year.cumulative]);
     forecast.addRow(["说明", "参数化情景推演，不能作为正式CCER减排量或PDD核算表"]);
   }
-  const buffer = await workbook.xlsx.writeBuffer();
+  return workbook.xlsx.writeBuffer();
+}
+
+export async function exportProjectExcel(project: PracticeProject, results: RowResult[], years: CcerYear[]) {
+  const buffer = await buildProjectExcel(project, results, years);
   download(new Blob([buffer as BlobPart], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }), `${project.name || "双碳项目"}.xlsx`);
 }
 
@@ -60,6 +64,15 @@ export async function importProjectExcel(file: File, project: PracticeProject): 
   const ExcelJS = (await import("exceljs")).default;
   const workbook = new ExcelJS.Workbook();
   await workbook.xlsx.load(await file.arrayBuffer());
+  const overview = workbook.getWorksheet("项目概况");
+  if (!overview) throw new Error("工作簿缺少“项目概况”工作表，请使用本站导出的 Excel 文件");
+  const overviewCell = (row: number, column: number) => String(overview.getRow(row).getCell(column).value ?? "").trim();
+  if (overviewCell(2, 2) !== moduleNames[project.kind]) throw new Error("Excel 项目类型与当前项目不一致，请先新建对应类型的项目");
+  const fields: Record<string, string> = {};
+  for (let index = 9; index <= overview.rowCount; index++) {
+    const key = overviewCell(index, 1);
+    if (key) fields[key] = overviewCell(index, 2);
+  }
   const sheet = workbook.getWorksheet("数据行");
   if (!sheet) throw new Error("工作簿缺少“数据行”工作表，请使用本站导出的 Excel 文件");
   const rows = [];
@@ -75,7 +88,7 @@ export async function importProjectExcel(file: File, project: PracticeProject): 
       evidence: cell(12), coalFactor: cell(13), alternativeAmount: cell(14),
     });
   }
-  if (!rows.length) throw new Error("工作簿没有可导入的数据行");
+  if (!rows.length && !["ccer", "park", "assets"].includes(project.kind)) throw new Error("工作簿没有可导入的数据行");
   const plots = workbook.getWorksheet("地块");
   const importedPlots = [];
   if (plots) for (let index = 2; index <= plots.rowCount; index++) {
@@ -83,5 +96,9 @@ export async function importProjectExcel(file: File, project: PracticeProject): 
     const cell = (column: number) => String(row.getCell(column).value ?? "").trim();
     if (cell(1)) importedPlots.push({ id: crypto.randomUUID(), code: cell(1), design: cell(2), actual: cell(3), accepted: cell(4), source: cell(5), ownership: cell(6) });
   }
-  return { ...project, rows, plots: importedPlots.length ? importedPlots : project.plots, updatedAt: new Date().toISOString() };
+  return {
+    ...project, name: overviewCell(1, 2), organization: overviewCell(3, 2), year: overviewCell(4, 2),
+    boundary: overviewCell(5, 2), standard: overviewCell(6, 2), standardVersion: overviewCell(7, 2),
+    fields, rows, plots: importedPlots, updatedAt: new Date().toISOString(),
+  };
 }

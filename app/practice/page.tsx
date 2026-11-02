@@ -144,8 +144,8 @@ export default function PracticePage() {
     if (!file || !active) return;
     try {
       const imported = await importProjectExcel(file, active);
-      updateProject({ rows: imported.rows, plots: imported.plots });
-      setMessage(`已导入 ${imported.rows.length} 条数据`);
+      updateProject({ name: imported.name, organization: imported.organization, year: imported.year, boundary: imported.boundary, standard: imported.standard, standardVersion: imported.standardVersion, fields: imported.fields, rows: imported.rows, plots: imported.plots });
+      setMessage(`已导入项目参数、${imported.rows.length} 条活动数据及 ${imported.plots.length} 个地块`);
     } catch (error) { setMessage((error as Error).message); }
   }
   function loadExample() {
