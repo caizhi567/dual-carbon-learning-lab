@@ -248,7 +248,7 @@ export default function Home() {
         <nav aria-label="主要功能">
           <a href="/">首页</a>
           <a href="#today" aria-current="page">学习中心</a>
-          <a href="/practice">实践中心</a>
+          <a href="/workbench">专业工作台</a>
           <a href="#roadmap">30 天课程</a>
           <a href="#special">专项实训</a>
           <a href="#simulator">核算实训</a>

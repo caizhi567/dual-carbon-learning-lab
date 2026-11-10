@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 /* eslint-disable @next/next/no-html-link-for-pages */
-import { ArrowLeft, ArrowRight, BookOpen, BriefcaseBusiness, Calculator, Copy, Download, FileDown, FolderOpen, Plus, Save, Trash2, Upload } from "lucide-react";
+import { ArrowLeft, ArrowRight, BookOpen, Calculator, Copy, Download, FileDown, FolderOpen, Plus, Save, Trash2, Upload } from "lucide-react";
 import {
   calculateAlternative, calculateAssets, calculateCcer, calculateEnergy, calculatePark,
   calculateRows, moduleDescriptions, moduleNames, newProject, newRow, parseProjects,
@@ -59,10 +59,12 @@ export default function PracticePage() {
     const stored = parseProjects(window.localStorage.getItem(PROJECT_STORAGE_KEY));
     const requested = new URLSearchParams(window.location.search).get("project");
     const requestedModule = new URLSearchParams(window.location.search).get("module") as ProjectKind | null;
+    const createRequested = new URLSearchParams(window.location.search).get("new") === "1";
     const matchingModule = requestedModule && supportedKinds.includes(requestedModule)
-      ? stored.find((item) => item.kind === requestedModule) : null;
+      && !createRequested ? stored.find((item) => item.kind === requestedModule) : null;
     const created = requestedModule && supportedKinds.includes(requestedModule) && !matchingModule
       ? newProject(requestedModule) : null;
+    if (created && createRequested) window.history.replaceState(null, "", `/practice?project=${encodeURIComponent(created.id)}`);
     const timer = window.setTimeout(() => {
       setProjects(created ? [created, ...stored] : stored);
       setSelectedId(requested && stored.some((item) => item.id === requested) ? requested : matchingModule?.id ?? created?.id ?? stored[0]?.id ?? "");
@@ -163,9 +165,9 @@ export default function PracticePage() {
   const scalar = (key: string, label: string, hint?: string) => active ? <InputField label={label} value={active.fields[key] ?? ""} onChange={(value) => setField(key, value)} hint={hint} /> : null;
 
   return <main className="site-shell practice-shell">
-    <header className="topbar"><a className="brand" href="/"><span>DC</span><strong>双碳学习与实践平台</strong></a><nav aria-label="主要功能"><a href="/">首页</a><a href="/learn">学习中心</a><a href="/practice" aria-current="page">实践中心</a></nav><div className="top-stats"><span>本机项目 {projects.length}</span></div></header>
+    <header className="topbar"><a className="brand" href="/"><span>DC</span><strong>双碳学习与实践平台</strong></a><nav aria-label="主要功能"><a href="/">首页</a><a href="/learn">学习中心</a><a href="/workbench">专业工作台</a></nav><div className="top-stats"><span>本机项目 {projects.length}</span></div></header>
     <div className="practice-container content-width">
-      <div className="practice-heading"><div><p className="eyebrow">PRACTICE WORKSPACE</p><h1>实践中心</h1><p>创建项目，录入依据，计算并复核，导出内部工作报告。</p></div><div className="practice-mode"><button type="button" className={!showToolbox ? "active" : ""} onClick={() => setShowToolbox(false)}><FolderOpen size={17} /> 项目工作台</button><button type="button" className={showToolbox ? "active" : ""} onClick={() => { setShowToolbox(true); window.location.hash = "toolbox"; }}><Calculator size={17} /> 计算工具箱</button><a href="/workbench"><BriefcaseBusiness size={17} /> 专业工作台</a></div></div>
+      <div className="practice-heading"><div><p className="eyebrow">SPECIALTY PROJECTS</p><h1>专项项目</h1><p>创建项目，录入依据，计算并复核，导出内部工作报告。</p></div><div className="practice-mode"><button type="button" className={!showToolbox ? "active" : ""} onClick={() => setShowToolbox(false)}><FolderOpen size={17} /> 项目编辑</button><button type="button" className={showToolbox ? "active" : ""} onClick={() => { setShowToolbox(true); window.location.hash = "toolbox"; }}><Calculator size={17} /> 计算工具箱</button><a href="/workbench"><ArrowLeft size={17} /> 返回工作台</a></div></div>
       {storageError ? <p className="notice">浏览器未能保存项目，请立即导出 JSON 备份。</p> : null}
       {message ? <p className="practice-message" role="status">{message}</p> : null}
 

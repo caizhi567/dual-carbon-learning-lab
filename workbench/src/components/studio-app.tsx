@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowLeft, BarChart3, BookOpen, Check, ChevronDown, ChevronRight, CircleAlert, Database,
-  Download, FileBarChart, FileText, Trees, Gauge, Home, Leaf, MapPinned,
+  Download, FileBarChart, FileText, FolderOpen, Trees, Gauge, Home, Leaf, MapPinned,
   LineChart as LineChartIcon, Plus, Save, Settings2, ShieldCheck, Sparkles, Trash2, Upload,
 } from "lucide-react";
 import { Bar, BarChart, CartesianGrid, Cell, Legend, Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
@@ -34,6 +34,7 @@ import { BusinessGuidance } from "./business-guidance";
 import { AccountingGuidance } from "./accounting-guidance";
 import { enterpriseFormalProblems } from "@/src/enterprise/template";
 import { isMethodologyRequestCurrent, methodologyPrompt, useMethodologyAnalysis } from "@/src/methodology/guide";
+import { moduleDescriptions, moduleNames, parseProjects, PROJECT_STORAGE_KEY, type PracticeProject, type ProjectKind as PracticeKind } from "../../../lib/practice";
 
 const kindMeta: Record<ProjectKind, { label: string; short: string; tone: string; icon: typeof Leaf }> = {
   emission: { label: "组织碳排放核算", short: "组织核算", tone: "teal", icon: Gauge },
@@ -41,6 +42,13 @@ const kindMeta: Record<ProjectKind, { label: string; short: string; tone: string
   forestry: { label: "林业碳汇", short: "林业碳汇", tone: "green", icon: Trees },
   disclosure: { label: "碳信息披露 / ESG", short: "ESG 披露", tone: "blue", icon: FileText },
 };
+const specialtyModules: Array<{ kind: PracticeKind; icon: typeof Leaf; tone: string }> = [
+  { kind: "energy", icon: Gauge, tone: "teal" },
+  { kind: "park", icon: Home, tone: "green" },
+  { kind: "assets", icon: Database, tone: "blue" },
+  { kind: "cbam", icon: FileBarChart, tone: "blue" },
+  { kind: "epd", icon: FileText, tone: "teal" },
+];
 
 const stepList = [
   ["项目概况", Home], ["边界设定", ShieldCheck], ["数据录入", Database], ["参数与因子", Settings2],
@@ -83,6 +91,10 @@ function Dashboard({ initialExpandedAccounting, onOpenLearning }: { initialExpan
   const { projects, openProject, addProject, deleteProject, importProject, setScreen } = useProjectStore();
   const [creating, setCreating] = useState<ProjectKind | null>(null);
   const [name, setName] = useState("");
+  const [legacyProjects] = useState<PracticeProject[]>(() => {
+    try { return parseProjects(window.localStorage.getItem(PROJECT_STORAGE_KEY)); }
+    catch { return []; }
+  });
   const [expandedDomains, setExpandedDomains] = useState([initialExpandedAccounting, false, false, false, false]);
   useEffect(() => { if (initialExpandedAccounting) document.getElementById("enterprise-carbon-section")?.scrollIntoView({ block: "start" }); }, [initialExpandedAccounting]);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -107,7 +119,7 @@ function Dashboard({ initialExpandedAccounting, onOpenLearning }: { initialExpan
   return <main className="dashboard-shell">
     <header className="dashboard-header"><TopBrand /><nav><button onClick={() => setScreen("factors")}>排放因子库</button><button onClick={() => setScreen("species")}>树种参数库</button><button className="ghost-button" onClick={() => fileRef.current?.click()}><Upload size={16} /> 导入项目</button><input ref={fileRef} type="file" accept=".json" hidden onChange={(e) => void importFile(e.target.files?.[0])} /></nav></header>
     <section className="hero-panel">
-      <div><span className="eyebrow">CARBON WORKSPACE · LOCAL-FIRST</span><h1>从碳核算到碳资产，<br /><em>按业务找到下一步。</em></h1><p>碳排放核算、CBAM、ESG、零碳园区、碳资产管理五个业务入口。已开放模块可直接填写；规划中的模块会清楚标注。项目数据保存在当前浏览器。</p><div className="hero-actions"><button className="primary-button" onClick={() => { setCreating("emission"); setName(""); }}><Plus size={18} /> 新建组织核算项目</button><button className="ghost-button" onClick={() => openProject(demoProjects[0])}><Sparkles size={17} /> 打开演示项目</button><button className="ghost-button" onClick={() => openLearning("regional")}><MapPinned size={17} /> 区域清单步骤</button><button className="ghost-button" onClick={() => openLearning("organization")}><BookOpen size={17} /> 组织核算步骤</button></div></div>
+      <div><span className="eyebrow">CARBON WORKSPACE · LOCAL-FIRST</span><h1>从碳核算到碳资产，<br /><em>按业务找到下一步。</em></h1><p>碳排放核算、CBAM、ESG、零碳园区、碳资产管理五个业务入口。已开放模块可直接填写；规划中的模块会清楚标注。项目数据保存在当前浏览器。</p><div className="hero-actions"><button className="primary-button" onClick={() => { setCreating("emission"); setName(""); }}><Plus size={18} /> 新建组织核算项目</button><a className="ghost-button" href="#specialty-projects"><FolderOpen size={17} /> 专项项目</a><button className="ghost-button" onClick={() => openProject(demoProjects[0])}><Sparkles size={17} /> 打开演示项目</button><button className="ghost-button" onClick={() => openLearning("regional")}><MapPinned size={17} /> 区域清单步骤</button><button className="ghost-button" onClick={() => openLearning("organization")}><BookOpen size={17} /> 组织核算步骤</button></div></div>
       <div className="hero-stat-card"><span>本地项目总览</span><strong>{projects.length}</strong><p>个可继续编辑的项目</p><div>{Object.entries(totals).map(([kind, total]) => <div key={kind}><i className={`dot ${kind}`} />{kindMeta[kind as ProjectKind].short}<b>{total}</b></div>)}</div></div>
     </section>
     <section className="dashboard-section daily-briefing"><div><span className="eyebrow">DAILY BRIEFING</span><h2>每日双碳资讯与工作点</h2><p>每天 9:00 在 Codex 对话中接收最新简报；工作台提供权威来源入口，正式判断以原文和项目适用范围为准。</p></div><div className="daily-briefing-links"><a href="https://www.mee.gov.cn/ywgz/ydqhbh/wsqtkz/index.shtml" target="_blank" rel="noopener noreferrer">生态环境部 · 气候政策 ↗</a><a href="https://www.ndrc.gov.cn/xwdt/tzgg/" target="_blank" rel="noopener noreferrer">国家发展改革委 · 通知 ↗</a><a href="https://taxation-customs.ec.europa.eu/carbon-border-adjustment-mechanism_en" target="_blank" rel="noopener noreferrer">欧盟委员会 · CBAM ↗</a><a href="https://kjs.mof.gov.cn/zt/qykcxplzz/kcxplzz/" target="_blank" rel="noopener noreferrer">财政部 · 可持续披露 ↗</a></div></section>
@@ -117,9 +129,15 @@ function Dashboard({ initialExpandedAccounting, onOpenLearning }: { initialExpan
       <section onClick={(event) => { if (!(event.target as Element).closest("button, a, .domain-content")) toggleDomain(3); }} className={`domain-panel${expandedDomains[3] ? "" : " collapsed"}`} style={{ order: 3 }}><header><div><h3>04 零碳园区</h3><p>园区边界、能源与排放清单、措施和进展</p></div><button className="domain-toggle" type="button" aria-expanded={expandedDomains[3]} aria-controls="domain-content-4" onClick={() => toggleDomain(3)}>{expandedDomains[3] ? "收起" : "展开"}<ChevronDown size={16} /></button></header><div className="domain-content" id="domain-content-4" hidden={!expandedDomains[3]}><BusinessGuidance mode="park" /></div></section>
       {([
         { title: "03 ESG 与碳信息披露", note: "通用披露草稿、关联已有核算结果和证据来源", kinds: ["disclosure"] },
-        { title: "05 碳资产管理", note: "方法学分析已开放；资产台账、交易与履约流程待开发", kinds: [] },
+        { title: "05 碳资产管理", note: "方法学分析与配额、CCER 履约情景；交易流程待开发", kinds: [] },
       ] as const).map((domain, index) => <section onClick={(event) => { if (!(event.target as Element).closest("button, a, .domain-content")) toggleDomain(index === 0 ? 2 : 4); }} className={`domain-panel${expandedDomains[index === 0 ? 2 : 4] ? "" : " collapsed"}`} key={domain.title} style={{ order: index === 0 ? 2 : 4 }}><header><div><h3>{domain.title}</h3><p>{domain.note}</p></div><button className="domain-toggle" type="button" aria-expanded={expandedDomains[index === 0 ? 2 : 4]} aria-controls={`domain-content-${index === 0 ? 3 : 5}`} aria-label={`${expandedDomains[index === 0 ? 2 : 4] ? "收起" : "展开"}${domain.title}`} onClick={() => toggleDomain(index === 0 ? 2 : 4)}>{expandedDomains[index === 0 ? 2 : 4] ? "收起" : "展开"}<ChevronDown size={16} /></button></header><div className="domain-content" id={`domain-content-${index === 0 ? 3 : 5}`} hidden={!expandedDomains[index === 0 ? 2 : 4]}><div className="kind-grid">{domain.kinds.map((kind) => { const meta = kindMeta[kind]; const Icon = meta.icon; return <button className={`kind-card ${meta.tone}`} key={kind} onClick={() => { setCreating(kind); setName(""); }}><span className="kind-icon"><Icon /></span><strong>{meta.label}</strong><p>填写披露内容并导出 Word 草稿</p><span>开始创建 <ChevronRight size={16} /></span></button>; })}{index === 1 && <button className="kind-card teal" type="button" onClick={() => setScreen("methodology")}><span className="kind-icon"><BookOpen /></span><strong>方法学分析指南</strong><p>上传方法学 PDF，核对原文并生成可编辑 Word 指南</p><span>进入分析板块 <ChevronRight size={16} /></span></button>}</div></div></section>)}
     </div></section>
+    <section id="specialty-projects" className="dashboard-section specialty-section"><div className="section-heading"><div><span className="eyebrow">SPECIALTY PROJECTS</span><h2>专项项目</h2></div><p>能源管理、零碳园区、碳资产、CBAM 与 EPD</p></div><div className="kind-grid">
+      {specialtyModules.map(({ kind, icon: Icon, tone }) => <a className={`kind-card ${tone}`} key={kind} href={`/practice?module=${kind}&new=1`} target="_top"><span className="kind-icon"><Icon /></span><strong>{moduleNames[kind]}</strong><p>{moduleDescriptions[kind]}</p><span>新建专项项目 <ChevronRight size={16} /></span></a>)}
+    </div></section>
+    {legacyProjects.length > 0 && <section className="dashboard-section"><div className="section-heading"><div><span className="eyebrow">SAVED PROJECTS</span><h2>原实践项目</h2></div><span className="local-badge"><ShieldCheck size={14} /> 浏览器本地保存 · {legacyProjects.length} 个</span></div><div className="project-list">
+      {[...legacyProjects].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).map((project) => <a className="project-row" href={`/practice?project=${encodeURIComponent(project.id)}`} target="_top" key={project.id}><span className="project-icon emission"><FolderOpen /></span><div className="project-main"><strong>{project.name}</strong><span>{moduleNames[project.kind]} · {project.year} · {project.organization || "未填写主体"}</span></div><ChevronRight size={18} /></a>)}
+    </div></section>}
     <section className="dashboard-section"><div className="section-heading"><div><span className="eyebrow">PROJECTS</span><h2>最近项目</h2></div><span className="local-badge"><ShieldCheck size={14} /> IndexedDB 本地保存</span></div><div className="project-list">
       {projects.map((project) => <article className="project-row" key={project.id} onClick={() => openProject(project)}><span className={`project-icon ${project.kind}`}>{project.kind === "forestry" ? <Trees /> : project.kind === "product" ? <FileBarChart /> : project.kind === "disclosure" ? <FileText /> : <Gauge />}</span><div className="project-main"><strong>{project.info.name}</strong><span>{kindMeta[project.kind].label} · {project.info.year} · {project.info.client || "未填写委托单位"}</span></div>{project.isDemo && <span className="demo-badge">演示</span>}<span className="status-badge">{project.status === "complete" ? "已完成" : project.status === "review" ? "待复核" : "草稿"}</span><span className="score-mini">{completeness(project)}%</span><button className="icon-button danger" title="删除项目" onClick={(e) => { e.stopPropagation(); if (confirm("确认删除这个本地项目？")) void deleteProject(project.id); }}><Trash2 size={16} /></button><ChevronRight size={18} /></article>)}
     </div></section>

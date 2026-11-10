@@ -20,8 +20,8 @@ test("server renders the home dashboard", async () => {
   const html = await response.text();
   assert.match(html, /<title>双碳学习与实践平台<\/title>/);
   assert.match(html, /学习中心/);
-  assert.match(html, /实践中心/);
-  assert.match(html, /最近项目/);
+  assert.match(html, /专业工作台/);
+  assert.match(html, /最近专项项目/);
   assert.doesNotMatch(html, /Your site is taking shape|Building your site/);
 });
 
@@ -44,6 +44,7 @@ test("server renders the practice center", async () => {
   assert.match(html, /新建项目/);
   assert.match(html, /CCER 造林碳汇/);
   assert.match(html, /计算工具箱/);
+  assert.match(html, /返回工作台/);
 });
 
 test("server renders the embedded professional workbench", async () => {
@@ -55,6 +56,11 @@ test("server renders the embedded professional workbench", async () => {
   assert.match(html, /项目不会自动同步/);
   const root = new URL("../", import.meta.url);
   await access(new URL("public/workbench-app/index.html", root));
+  const workbenchSource = await readFile(new URL("workbench/src/components/studio-app.tsx", root), "utf8");
+  for (const kind of ["energy", "park", "assets", "cbam", "epd"]) {
+    assert.match(workbenchSource, new RegExp(`kind: "${kind}"`));
+  }
+  assert.match(workbenchSource, /原实践项目/);
   const template = await stat(new URL("public/templates/造林碳汇CCER_计算及数据录入模板.xlsx", root));
   assert.ok(template.size > 40_000);
 });

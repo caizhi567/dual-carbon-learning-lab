@@ -34,19 +34,19 @@ export default function Home() {
     <main className="site-shell dashboard-shell">
       <header className="topbar">
         <a className="brand" href="/" aria-label="双碳学习与实践平台首页"><span>DC</span><strong>双碳学习与实践平台</strong></a>
-        <nav aria-label="主要功能"><a href="/" aria-current="page">首页</a><a href="/learn">学习中心</a><a href="/practice">实践中心</a></nav>
+        <nav aria-label="主要功能"><a href="/" aria-current="page">首页</a><a href="/learn">学习中心</a><a href="/workbench">专业工作台</a></nav>
         <div className="top-stats"><span>本机保存</span></div>
       </header>
 
       <div className="dashboard-content content-width">
         <div className="dashboard-title">
           <div><p className="eyebrow">LEARN · CALCULATE · DELIVER</p><h1>双碳学习与实践平台</h1><p>继续学习，或打开一个项目，把数据算清楚、把过程留完整。</p></div>
-          <a className="primary-button" href="/practice"><Plus size={18} /> 新建实践项目</a>
+          <a className="primary-button" href="/workbench"><Plus size={18} /> 打开专业工作台</a>
         </div>
 
         <div className="dashboard-overview">
           <a href="/learn#today"><BookOpen size={22} /><span>学习进度</span><strong>{completed} / 30 天</strong><small>进入今日学习 <ArrowRight size={14} /></small></a>
-          <a href="/practice"><FolderOpen size={22} /><span>本机项目</span><strong>{projects.length} 个</strong><small>查看项目列表 <ArrowRight size={14} /></small></a>
+          <a href="/workbench"><FolderOpen size={22} /><span>专项项目</span><strong>{projects.length} 个</strong><small>进入工作台 <ArrowRight size={14} /></small></a>
           <a href="/practice#toolbox"><Calculator size={22} /><span>常用工具</span><strong>即时试算</strong><small>打开计算工具箱 <ArrowRight size={14} /></small></a>
         </div>
 
@@ -54,14 +54,14 @@ export default function Home() {
           <div className="dashboard-section-heading"><h2>从这里继续</h2></div>
           <div className="dashboard-entry-grid">
             <a href="/learn#roadmap"><BookOpen size={22} /><strong>学习中心</strong><p>30 天课程、专项实训、官方文件、模板和行业资源。</p><span>继续学习 <ArrowRight size={16} /></span></a>
-            <a href="/practice"><Leaf size={22} /><strong>实践中心</strong><p>企业核算、造林碳汇、零碳园区和其他项目工作台。</p><span>打开工作台 <ArrowRight size={16} /></span></a>
+            <a href="/workbench"><Leaf size={22} /><strong>专业工作台</strong><p>组织核算、造林碳汇、零碳园区及专项项目。</p><span>打开工作台 <ArrowRight size={16} /></span></a>
             <a href="/learn#templates"><FileText size={22} /><strong>模板中心</strong><p>下载原有 Word、Excel、PPT 套件，配合项目报告使用。</p><span>查看模板 <ArrowRight size={16} /></span></a>
           </div>
         </section>
 
         <div className="dashboard-columns">
           <section className="dashboard-section">
-            <div className="dashboard-section-heading"><h2>最近项目</h2><a href="/practice">全部项目 <ArrowRight size={15} /></a></div>
+            <div className="dashboard-section-heading"><h2>最近专项项目</h2><a href="/workbench">全部项目 <ArrowRight size={15} /></a></div>
             {recentProjects.length ? <div className="dashboard-projects">{recentProjects.map((project) => <a href={`/practice?project=${encodeURIComponent(project.id)}`} key={project.id}><span>{moduleNames[project.kind]}</span><strong>{project.name}</strong><small>更新于 {new Date(project.updatedAt).toLocaleDateString("zh-CN")}</small></a>)}</div> : <p className="dashboard-empty">还没有保存的实践项目。创建第一个项目后会显示在这里。</p>}
           </section>
           <section className="dashboard-section">
