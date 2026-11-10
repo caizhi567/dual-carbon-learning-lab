@@ -1,0 +1,179 @@
+import type { CcerForestryProject } from "@/src/types/ccer-project";
+
+export type ProjectKind = "emission" | "product" | "forestry" | "disclosure";
+export type ProjectStatus = "draft" | "calculating" | "review" | "complete";
+export type DataQuality = "high" | "medium" | "low";
+
+export interface SourceMeta {
+  source: string;
+  sourceYear?: number;
+  reference?: string;
+  verified: boolean;
+  isDemo: boolean;
+  owner: "system" | "user" | "official" | "third-party" | "project" | "example";
+}
+
+export interface ActivityRecord {
+  id: string;
+  scope: 1 | 2 | 3;
+  category: string;
+  name: string;
+  quantity: number;
+  unit: string;
+  factor: number;
+  factorMassUnit: "kgCO2e" | "tCO2e";
+  factorActivityUnit: string;
+  evidenceNo?: string;
+  quality: DataQuality;
+  sourceMeta: SourceMeta;
+  note?: string;
+}
+
+export interface ProductActivity extends Omit<ActivityRecord, "scope"> {
+  stageId: string;
+  materialName?: string;
+}
+
+export interface ProductStage {
+  id: string;
+  name: string;
+  order: number;
+  activities: ProductActivity[];
+}
+
+export interface ProductModel {
+  id: string;
+  name: string;
+  output: number;
+  outputUnit: string;
+  functionalUnit: string;
+  stages: ProductStage[];
+}
+
+export interface ForestrySubcompartment {
+  id: string;
+  forestUnit: string;
+  code: string;
+  areaHa: number;
+  species: string;
+  plantingYear: number;
+  initialAge: number;
+  densityPerHa: number;
+  survivalRate: number;
+  preservationRate: number;
+  averageDbhCm: number;
+  averageHeightM: number;
+  stockM3Ha: number;
+  bef: number;
+  rootShootRatio: number;
+  woodDensityTPerM3: number;
+  carbonFraction: number;
+  baselineTco2e: number;
+  projectEmissionsTco2e: number;
+  leakageTco2e: number;
+  bufferRate: number;
+  sourceMeta: SourceMeta;
+  note?: string;
+}
+
+export interface ForestrySettings {
+  methodologyName: string;
+  methodologyVersion: string;
+  creditingYears: number;
+  enabledPools: Array<"aboveground" | "belowground" | "deadwood" | "litter" | "soil">;
+}
+
+export interface ReductionScenario {
+  id: string;
+  name: string;
+  reductions: Record<string, number>;
+}
+
+export interface ReportSettings {
+  title: string;
+  client: string;
+  compiler: string;
+  date: string;
+  hiddenSections: string[];
+  customConclusion?: string;
+}
+
+export interface ProjectInfo {
+  name: string;
+  client: string;
+  owner?: string;
+  year: number;
+  location: string;
+  boundary: string;
+  areaHa?: number;
+  startDate?: string;
+  longitude?: number;
+  latitude?: number;
+}
+
+export interface DisclosureDraft {
+  linkedEmissionProjectId?: string;
+  sections: Record<string, string>;
+  evidence: string;
+}
+
+export interface EnterpriseReport {
+  fields: Record<string, string>;
+  equipment: string[][];
+  meters: string[][];
+  evidence: Array<{ id: string; itemId: string; name: string; pages: Array<{ dataUrl: string; width: number; height: number }> }>;
+}
+
+export interface CarbonProject {
+  id: string;
+  schemaVersion: 2;
+  kind: ProjectKind;
+  isDemo: boolean;
+  status: ProjectStatus;
+  info: ProjectInfo;
+  activities: ActivityRecord[];
+  products: ProductModel[];
+  forestry: ForestrySubcompartment[];
+  forestrySettings: ForestrySettings;
+  ccer?: CcerForestryProject;
+  disclosure?: DisclosureDraft;
+  enterpriseReport?: EnterpriseReport;
+  scenarios: ReductionScenario[];
+  report: ReportSettings;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CalculationAudit {
+  id: string;
+  label: string;
+  formula: string;
+  result: number | null;
+  unit: string;
+  warnings: string[];
+}
+
+export interface EmissionSummary {
+  total: number;
+  byScope: Record<1 | 2 | 3, number>;
+  bySource: Array<{ name: string; value: number }>;
+  audits: CalculationAudit[];
+}
+
+export interface ForestrySummary {
+  totalAreaHa: number;
+  grossTco2e: number;
+  netTco2e: number;
+  annualTco2e: number;
+  perHaTco2e: number;
+  bySpecies: Array<{ name: string; value: number }>;
+  byForestUnit: Array<{ name: string; value: number }>;
+  audits: CalculationAudit[];
+}
+
+export interface ValidationIssue {
+  id: string;
+  severity: "error" | "warning" | "info";
+  message: string;
+  path: string;
+}

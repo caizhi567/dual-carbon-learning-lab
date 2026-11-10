@@ -3,7 +3,7 @@
 .practice-heading h1 { margin: 0 0 6px; font-size: 2rem; line-height: 1.2; }
 .practice-heading p:last-child { margin: 0; color: var(--muted); font-size: 0.88rem; }
 .practice-mode { display: flex; gap: 2px; border: 1px solid var(--line); border-radius: 5px; background: #fff; padding: 3px; }
-.practice-mode button { display: flex; align-items: center; justify-content: center; gap: 7px; min-height: 36px; border: 0; border-radius: 3px; background: transparent; padding: 0 12px; color: var(--muted); font-size: 0.82rem; font-weight: 700; white-space: nowrap; }
+.practice-mode button, .practice-mode a { display: flex; align-items: center; justify-content: center; gap: 7px; min-height: 36px; border: 0; border-radius: 3px; background: transparent; padding: 0 12px; color: var(--muted); font-size: 0.82rem; font-weight: 700; white-space: nowrap; }
 .practice-mode button.active { background: var(--ink); color: white; }
 .practice-message { margin: 0 0 16px; border-left: 3px solid var(--blue); background: var(--blue-soft); padding: 9px 12px; color: #24546a; font-size: 0.82rem; }
 .practice-module-picker { margin-bottom: 25px; }
@@ -105,7 +105,7 @@
 @media (max-width: 640px) {
   .practice-heading { align-items: start; flex-direction: column; }
   .practice-mode { width: 100%; }
-  .practice-mode button { flex: 1; }
+  .practice-mode button, .practice-mode a { flex: 1; }
   .practice-module-grid, .practice-form-grid, .pdd-grid { grid-template-columns: 1fr; }
   .practice-module-grid button { min-height: 75px; }
   .result-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }

@@ -1,0 +1,10 @@
+.embedded-workbench-shell { display: flex; flex-direction: column; height: 100dvh; min-height: 600px; overflow: hidden; }
+.embedded-workbench-shell .topbar { flex: none; }
+.embedded-open { display: inline-flex; align-items: center; gap: 6px; color: var(--green); font-size: 0.82rem; font-weight: 700; white-space: nowrap; }
+.embedded-workbench-note { border-bottom: 1px solid var(--line); background: var(--amber-soft); padding: 9px 24px; color: #65480c; font-size: 0.78rem; line-height: 1.5; text-align: center; }
+.embedded-workbench { display: block; width: 100%; min-height: 0; flex: 1; border: 0; background: white; }
+@media (max-width: 620px) {
+  .embedded-workbench-note { padding: 8px 16px; text-align: left; }
+  .embedded-open { font-size: 0; }
+  .embedded-open svg { width: 18px; height: 18px; }
+}

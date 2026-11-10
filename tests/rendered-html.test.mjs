@@ -46,6 +46,19 @@ test("server renders the practice center", async () => {
   assert.match(html, /计算工具箱/);
 });
 
+test("server renders the embedded professional workbench", async () => {
+  const response = await render("/workbench");
+  assert.equal(response.status, 200);
+  const html = await response.text();
+  assert.match(html, /专业工作台/);
+  assert.match(html, /<iframe[^>]+src="\/workbench-app\/index\.html"/);
+  assert.match(html, /项目不会自动同步/);
+  const root = new URL("../", import.meta.url);
+  await access(new URL("public/workbench-app/index.html", root));
+  const template = await stat(new URL("public/templates/造林碳汇CCER_计算及数据录入模板.xlsx", root));
+  assert.ok(template.size > 40_000);
+});
+
 test("deployment assets include all three templates and social metadata", async () => {
   const root = new URL("../", import.meta.url);
   const templateFiles = [
