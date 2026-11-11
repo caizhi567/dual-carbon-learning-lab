@@ -35,6 +35,8 @@ import { AccountingGuidance } from "./accounting-guidance";
 import { enterpriseFormalProblems } from "@/src/enterprise/template";
 import { isMethodologyRequestCurrent, methodologyPrompt, useMethodologyAnalysis } from "@/src/methodology/guide";
 import { moduleDescriptions, moduleNames, parseProjects, PROJECT_STORAGE_KEY, type PracticeProject, type ProjectKind as PracticeKind } from "../../../lib/practice";
+import { courseChapters } from "../../../lib/mooc-course";
+import { CoursePracticeBoard } from "./course-practice-board";
 
 const kindMeta: Record<ProjectKind, { label: string; short: string; tone: string; icon: typeof Leaf }> = {
   emission: { label: "组织碳排放核算", short: "组织核算", tone: "teal", icon: Gauge },
@@ -67,27 +69,39 @@ const workbenchPath = "/workbench-app/index.html";
 export function StudioApp() {
   const store = useProjectStore();
   const [learningMode, setLearningMode] = useState<"regional" | "organization">("regional");
+  const [courseChapterNumber, setCourseChapterNumber] = useState<number | null>(null);
   const [returnToAccounting, setReturnToAccounting] = useState(false);
   useEffect(() => {
     void store.initialize();
     const requestedMode = new URLSearchParams(window.location.search).get("learn");
+    let requestedChapter = new URLSearchParams(window.location.search).get("course");
+    try { if (!requestedChapter && window.parent !== window) requestedChapter = new URLSearchParams(window.parent.location.search).get("course"); } catch { /* Standalone embedding may be cross-origin. */ }
+    if (courseChapters.some((chapter) => chapter.number === Number(requestedChapter))) setCourseChapterNumber(Number(requestedChapter));
     if (requestedMode === "regional" || requestedMode === "organization") { setLearningMode(requestedMode); store.setScreen("accounting"); }
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => registerWebMcpTools(), []);
   if (!store.initialized) return <div className="app-loading"><Leaf /> 正在载入本地项目库…</div>;
+  if (courseChapterNumber !== null) return <CoursePracticeBoard chapterNumber={courseChapterNumber} onBack={() => { setCourseChapterNumber(null); window.history.replaceState(null, "", workbenchPath); store.setScreen("dashboard"); }} onOpenTool={() => {
+    const chapter = courseChapterNumber;
+    setCourseChapterNumber(null);
+    if (chapter === 2 || chapter === 3) { const mode = chapter === 2 ? "regional" : "organization"; setLearningMode(mode); window.history.replaceState(null, "", `${workbenchPath}?learn=${mode}`); store.setScreen("accounting"); }
+    else if (chapter === 4) { window.history.replaceState(null, "", workbenchPath); store.setScreen("methodology"); }
+    else if (chapter === 5) { window.history.replaceState(null, "", workbenchPath); store.setScreen("diagnosis"); }
+    else if (chapter === 6) { window.history.replaceState(null, "", workbenchPath); void store.addProject(createBlankProject("disclosure", "碳资产信息披露草稿")); }
+  }} />;
   if (store.screen === "diagnosis") return <DiagnosisBoard onBack={() => store.setScreen("dashboard")} />;
   if (store.screen === "methodology") return <MethodologyBoard onBack={() => store.setScreen("dashboard")} />;
   if (store.screen === "accounting") return <AccountingGuidance mode={learningMode} onBack={() => { setReturnToAccounting(true); window.history.replaceState(null, "", `${workbenchPath}#enterprise-carbon-section`); store.setScreen("dashboard"); }} onHome={() => { setReturnToAccounting(false); window.history.replaceState(null, "", workbenchPath); store.setScreen("dashboard"); }} />;
   if (store.screen === "factors" || store.screen === "species") return <LibraryPage type={store.screen} />;
   if (store.screen === "workspace" && store.current) return <Workspace />;
-  return <Dashboard initialExpandedAccounting={returnToAccounting} onOpenLearning={(mode) => { setLearningMode(mode); window.history.replaceState(null, "", `${workbenchPath}?learn=${mode}`); store.setScreen("accounting"); }} />;
+  return <Dashboard initialExpandedAccounting={returnToAccounting} onOpenLearning={(mode) => { setLearningMode(mode); window.history.replaceState(null, "", `${workbenchPath}?learn=${mode}`); store.setScreen("accounting"); }} onOpenCourse={(number) => { setCourseChapterNumber(number); window.history.replaceState(null, "", `${workbenchPath}?course=${number}`); }} />;
 }
 
 function TopBrand({ compact = false }: { compact?: boolean }) {
   return <div className="brand-lockup"><span className="brand-mark"><Leaf size={21} /></span><div><strong>Carbon Report Studio</strong>{!compact && <small>碳咨询报告工作台</small>}</div></div>;
 }
 
-function Dashboard({ initialExpandedAccounting, onOpenLearning }: { initialExpandedAccounting: boolean; onOpenLearning: (mode: "regional" | "organization") => void }) {
+function Dashboard({ initialExpandedAccounting, onOpenLearning, onOpenCourse }: { initialExpandedAccounting: boolean; onOpenLearning: (mode: "regional" | "organization") => void; onOpenCourse: (number: number) => void }) {
   const { projects, openProject, addProject, deleteProject, importProject, setScreen } = useProjectStore();
   const [creating, setCreating] = useState<ProjectKind | null>(null);
   const [name, setName] = useState("");
@@ -132,6 +146,7 @@ function Dashboard({ initialExpandedAccounting, onOpenLearning }: { initialExpan
         { title: "05 碳资产管理", note: "方法学分析与配额、CCER 履约情景；交易流程待开发", kinds: [] },
       ] as const).map((domain, index) => <section onClick={(event) => { if (!(event.target as Element).closest("button, a, .domain-content")) toggleDomain(index === 0 ? 2 : 4); }} className={`domain-panel${expandedDomains[index === 0 ? 2 : 4] ? "" : " collapsed"}`} key={domain.title} style={{ order: index === 0 ? 2 : 4 }}><header><div><h3>{domain.title}</h3><p>{domain.note}</p></div><button className="domain-toggle" type="button" aria-expanded={expandedDomains[index === 0 ? 2 : 4]} aria-controls={`domain-content-${index === 0 ? 3 : 5}`} aria-label={`${expandedDomains[index === 0 ? 2 : 4] ? "收起" : "展开"}${domain.title}`} onClick={() => toggleDomain(index === 0 ? 2 : 4)}>{expandedDomains[index === 0 ? 2 : 4] ? "收起" : "展开"}<ChevronDown size={16} /></button></header><div className="domain-content" id={`domain-content-${index === 0 ? 3 : 5}`} hidden={!expandedDomains[index === 0 ? 2 : 4]}><div className="kind-grid">{domain.kinds.map((kind) => { const meta = kindMeta[kind]; const Icon = meta.icon; return <button className={`kind-card ${meta.tone}`} key={kind} onClick={() => { setCreating(kind); setName(""); }}><span className="kind-icon"><Icon /></span><strong>{meta.label}</strong><p>填写披露内容并导出 Word 草稿</p><span>开始创建 <ChevronRight size={16} /></span></button>; })}{index === 1 && <button className="kind-card teal" type="button" onClick={() => setScreen("methodology")}><span className="kind-icon"><BookOpen /></span><strong>方法学分析指南</strong><p>上传方法学 PDF，核对原文并生成可编辑 Word 指南</p><span>进入分析板块 <ChevronRight size={16} /></span></button>}</div></div></section>)}
     </div></section>
+    <section className="dashboard-section"><div className="section-heading"><div><span className="eyebrow">UNIVERSITY COURSE</span><h2>第二至第七章实训</h2></div><a href="/learn#mooc-course" target="_top">查看学习中心 →</a></div><div className="course-track-grid">{courseChapters.map((chapter) => <button type="button" key={chapter.number} onClick={() => onOpenCourse(chapter.number)}><span>第 {chapter.number} 章</span><strong>{chapter.title}</strong><small>{chapter.topics.length} 个练习 · {chapter.outcome}</small><ChevronRight size={17} /></button>)}</div></section>
     <section id="specialty-projects" className="dashboard-section specialty-section"><div className="section-heading"><div><span className="eyebrow">SPECIALTY PROJECTS</span><h2>专项项目</h2></div><p>能源管理、零碳园区、碳资产、CBAM 与 EPD</p></div><div className="kind-grid">
       {specialtyModules.map(({ kind, icon: Icon, tone }) => <a className={`kind-card ${tone}`} key={kind} href={`/practice?module=${kind}&new=1`} target="_top"><span className="kind-icon"><Icon /></span><strong>{moduleNames[kind]}</strong><p>{moduleDescriptions[kind]}</p><span>新建专项项目 <ChevronRight size={16} /></span></a>)}
     </div></section>

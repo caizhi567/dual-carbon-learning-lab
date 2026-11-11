@@ -35,6 +35,8 @@ test("server renders the preserved learning center", async () => {
   assert.match(html, /碳汇项目/);
   assert.match(html, /企业温室气体核算实训/);
   assert.match(html, /模板中心：边学边用同一套成果/);
+  assert.match(html, /碳资产管理与核算 · 第二至第七章/);
+  assert.match(html, /高校课程/);
 });
 
 test("server renders the practice center", async () => {

@@ -20,9 +20,11 @@ import {
   type SourceInput,
   type SourceKey,
 } from "../../lib/carbon-calculator";
+import { courseChapters, courseUrl } from "../../lib/mooc-course";
 
 const STORAGE_KEY = "dual-carbon-learning-progress-v1";
 const SIMULATOR_STORAGE_KEY = "dual-carbon-simulator-v1";
+const COURSE_STORAGE_KEY = "dual-carbon-course-progress-v1";
 const industries = ["制造业", "商业楼宇", "物流运输", "数据中心"] as const;
 const specialPractice: Record<string, string> = {
   "carbon-sink": "ccer", "inventory-consulting": "enterprise",
@@ -103,11 +105,14 @@ export default function Home() {
   const [industry, setIndustry] = useState("制造业");
   const [activeResourceGroup, setActiveResourceGroup] = useState(0);
   const [activeSpecialTopic, setActiveSpecialTopic] = useState(0);
+  const [activeCourseChapter, setActiveCourseChapter] = useState(0);
+  const [completedCourseTopics, setCompletedCourseTopics] = useState<string[]>([]);
   const [copyStatus, setCopyStatus] = useState("复制报告摘要");
 
   useEffect(() => {
     let storedProgress: ProgressState | null = null;
     let storedSimulator: SimulatorState | null = null;
+    let storedCourseTopics: string[] = [];
     let storageFailed = false;
     try {
       const stored = window.localStorage.getItem(STORAGE_KEY);
@@ -139,6 +144,11 @@ export default function Home() {
           };
         }
       }
+      const courseProgress = JSON.parse(window.localStorage.getItem(COURSE_STORAGE_KEY) ?? "[]") as unknown;
+      if (Array.isArray(courseProgress)) {
+        const validIds = new Set(courseChapters.flatMap((chapter) => chapter.topics.map((topic) => topic.id)));
+        storedCourseTopics = courseProgress.filter((id): id is string => typeof id === "string" && validIds.has(id));
+      }
     } catch {
       storageFailed = true;
     }
@@ -153,6 +163,7 @@ export default function Home() {
         setIncludeScope3(storedSimulator.includeScope3);
         setIndustry(storedSimulator.industry);
       }
+      setCompletedCourseTopics(storedCourseTopics);
       if (storageFailed) setStorageWarning(true);
       setStorageReady(true);
     }, 0);
@@ -176,12 +187,20 @@ export default function Home() {
     }
   }, [includeScope3, industry, inventoryInputs, progress, storageReady]);
 
+  useEffect(() => {
+    if (!storageReady) return;
+    try { window.localStorage.setItem(COURSE_STORAGE_KEY, JSON.stringify(completedCourseTopics)); }
+    catch { const timer = window.setTimeout(() => setStorageWarning(true), 0); return () => window.clearTimeout(timer); }
+  }, [completedCourseTopics, storageReady]);
+
   const lesson = lessons[selectedDay - 1];
   const completed = progress.completedDays.length;
   const completion = Math.round((completed / lessons.length) * 100);
   const currentStage = useMemo(() => learningStages.find((stage) => stage.id === lesson.stage), [lesson.stage]);
   const todayOfficialDocument = officialDocuments[(selectedDay - 1) % officialDocuments.length];
   const specialTopic = specialTopics[activeSpecialTopic];
+  const courseChapter = courseChapters[activeCourseChapter];
+  const courseTopicCount = courseChapters.reduce((sum, chapter) => sum + chapter.topics.length, 0);
   const inventory = useMemo(() => calculateInventory(inventoryInputs, includeScope3), [inventoryInputs, includeScope3]);
 
   const reportSummary = inventory.valid
@@ -221,6 +240,11 @@ export default function Home() {
     }));
   }
 
+  function toggleCourseTopic(topicId: string) {
+    setCompletedCourseTopics((current) => current.includes(topicId)
+      ? current.filter((id) => id !== topicId) : [...current, topicId]);
+  }
+
   function updateSource(key: SourceKey, patch: Partial<SourceInput>) {
     setInventoryInputs((current) => ({ ...current, [key]: { ...current[key], ...patch } }));
   }
@@ -250,6 +274,7 @@ export default function Home() {
           <a href="#today" aria-current="page">学习中心</a>
           <a href="/workbench">专业工作台</a>
           <a href="#roadmap">30 天课程</a>
+          <a href="#mooc-course">高校课程</a>
           <a href="#special">专项实训</a>
           <a href="#simulator">核算实训</a>
           <a href="#templates">模板中心</a>
@@ -379,6 +404,20 @@ export default function Home() {
               </article>
             ))}
           </div>
+        </div>
+      </section>
+
+      <section className="page-section course-section" id="mooc-course">
+        <div className="content-width">
+          <div className="section-heading"><p className="eyebrow">UNIVERSITY COURSE</p><h2>碳资产管理与核算 · 第二至第七章</h2><p>依据西北大学课程公开大纲编写的原创学习任务，非课程视频或讲义摘录。{completedCourseTopics.length}/{courseTopicCount} 小节已完成。</p><a href={courseUrl} target="_blank" rel="noreferrer">查看中国大学 MOOC 原课程 ↗</a></div>
+          <div className="course-tabs" role="tablist" aria-label="课程章节">
+            {courseChapters.map((chapter, index) => <button type="button" role="tab" aria-selected={index === activeCourseChapter} className={index === activeCourseChapter ? "active" : ""} key={chapter.number} onClick={() => setActiveCourseChapter(index)}><span>第 {chapter.number} 章</span><strong>{chapter.title}</strong></button>)}
+          </div>
+          <div className="course-chapter-heading"><div><h3>第 {courseChapter.number} 章 · {courseChapter.title}</h3><p>本章成果：{courseChapter.outcome}</p><small>{courseChapter.caution}</small></div><a href={`/workbench?course=${courseChapter.number}`}>进入对应工作台 →</a></div>
+          <div className="course-topic-list">
+            {courseChapter.topics.map((topic) => <article key={topic.id}><div className="course-topic-title"><span>{topic.id}</span><h4>{topic.title}</h4><label><input type="checkbox" checked={completedCourseTopics.includes(topic.id)} onChange={() => toggleCourseTopic(topic.id)} /> 已完成</label></div><p><strong>知识要点</strong>{topic.point}</p><p><strong>动手任务</strong>{topic.task}</p></article>)}
+          </div>
+          <div className="course-source"><span>本章官方延伸</span><a href={courseChapter.source.url} target="_blank" rel="noreferrer">{courseChapter.source.title} ↗</a></div>
         </div>
       </section>
 
