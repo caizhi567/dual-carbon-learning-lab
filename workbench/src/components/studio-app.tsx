@@ -66,6 +66,16 @@ const colors = ["#176b5b", "#5fae9b", "#d5a73b", "#2f6f9f", "#8a6d9e", "#d46d5d"
 const fmt = (value: number, digits = 2) => new Intl.NumberFormat("zh-CN", { maximumFractionDigits: digits, minimumFractionDigits: digits }).format(value);
 const workbenchPath = "/workbench-app/index.html";
 
+function syncParentCourse(number: number | null) {
+  try {
+    if (window.parent === window || window.parent.location.pathname !== "/workbench") return;
+    const url = new URL(window.parent.location.href);
+    if (number === null) url.searchParams.delete("course");
+    else url.searchParams.set("course", String(number));
+    window.parent.history.replaceState(null, "", `${url.pathname}${url.search}${url.hash}`);
+  } catch { /* Standalone embedding may be cross-origin. */ }
+}
+
 export function StudioApp() {
   const store = useProjectStore();
   const [learningMode, setLearningMode] = useState<"regional" | "organization">("regional");
@@ -81,9 +91,10 @@ export function StudioApp() {
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => registerWebMcpTools(), []);
   if (!store.initialized) return <div className="app-loading"><Leaf /> 正在载入本地项目库…</div>;
-  if (courseChapterNumber !== null) return <CoursePracticeBoard chapterNumber={courseChapterNumber} onBack={() => { setCourseChapterNumber(null); window.history.replaceState(null, "", workbenchPath); store.setScreen("dashboard"); }} onOpenTool={() => {
+  if (courseChapterNumber !== null) return <CoursePracticeBoard chapterNumber={courseChapterNumber} onBack={() => { setCourseChapterNumber(null); syncParentCourse(null); window.history.replaceState(null, "", workbenchPath); store.setScreen("dashboard"); }} onOpenTool={() => {
     const chapter = courseChapterNumber;
     setCourseChapterNumber(null);
+    syncParentCourse(null);
     if (chapter === 2 || chapter === 3) { const mode = chapter === 2 ? "regional" : "organization"; setLearningMode(mode); window.history.replaceState(null, "", `${workbenchPath}?learn=${mode}`); store.setScreen("accounting"); }
     else if (chapter === 4) { window.history.replaceState(null, "", workbenchPath); store.setScreen("methodology"); }
     else if (chapter === 5) { window.history.replaceState(null, "", workbenchPath); store.setScreen("diagnosis"); }
@@ -94,7 +105,7 @@ export function StudioApp() {
   if (store.screen === "accounting") return <AccountingGuidance mode={learningMode} onBack={() => { setReturnToAccounting(true); window.history.replaceState(null, "", `${workbenchPath}#enterprise-carbon-section`); store.setScreen("dashboard"); }} onHome={() => { setReturnToAccounting(false); window.history.replaceState(null, "", workbenchPath); store.setScreen("dashboard"); }} />;
   if (store.screen === "factors" || store.screen === "species") return <LibraryPage type={store.screen} />;
   if (store.screen === "workspace" && store.current) return <Workspace />;
-  return <Dashboard initialExpandedAccounting={returnToAccounting} onOpenLearning={(mode) => { setLearningMode(mode); window.history.replaceState(null, "", `${workbenchPath}?learn=${mode}`); store.setScreen("accounting"); }} onOpenCourse={(number) => { setCourseChapterNumber(number); window.history.replaceState(null, "", `${workbenchPath}?course=${number}`); }} />;
+  return <Dashboard initialExpandedAccounting={returnToAccounting} onOpenLearning={(mode) => { setLearningMode(mode); window.history.replaceState(null, "", `${workbenchPath}?learn=${mode}`); store.setScreen("accounting"); }} onOpenCourse={(number) => { setCourseChapterNumber(number); syncParentCourse(number); window.history.replaceState(null, "", `${workbenchPath}?course=${number}`); }} />;
 }
 
 function TopBrand({ compact = false }: { compact?: boolean }) {
@@ -154,7 +165,7 @@ function Dashboard({ initialExpandedAccounting, onOpenLearning, onOpenCourse }: 
       {[...legacyProjects].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).map((project) => <a className="project-row" href={`/practice?project=${encodeURIComponent(project.id)}`} target="_top" key={project.id}><span className="project-icon emission"><FolderOpen /></span><div className="project-main"><strong>{project.name}</strong><span>{moduleNames[project.kind]} · {project.year} · {project.organization || "未填写主体"}</span></div><ChevronRight size={18} /></a>)}
     </div></section>}
     <section className="dashboard-section"><div className="section-heading"><div><span className="eyebrow">PROJECTS</span><h2>最近项目</h2></div><span className="local-badge"><ShieldCheck size={14} /> IndexedDB 本地保存</span></div><div className="project-list">
-      {projects.map((project) => <article className="project-row" key={project.id} onClick={() => openProject(project)}><span className={`project-icon ${project.kind}`}>{project.kind === "forestry" ? <Trees /> : project.kind === "product" ? <FileBarChart /> : project.kind === "disclosure" ? <FileText /> : <Gauge />}</span><div className="project-main"><strong>{project.info.name}</strong><span>{kindMeta[project.kind].label} · {project.info.year} · {project.info.client || "未填写委托单位"}</span></div>{project.isDemo && <span className="demo-badge">演示</span>}<span className="status-badge">{project.status === "complete" ? "已完成" : project.status === "review" ? "待复核" : "草稿"}</span><span className="score-mini">{completeness(project)}%</span><button className="icon-button danger" title="删除项目" onClick={(e) => { e.stopPropagation(); if (confirm("确认删除这个本地项目？")) void deleteProject(project.id); }}><Trash2 size={16} /></button><ChevronRight size={18} /></article>)}
+      {projects.map((project) => { const issues = validateProject(project); const errors = issues.filter((issue) => issue.severity === "error").length; const warnings = issues.filter((issue) => issue.severity === "warning").length; return <article className="project-row" key={project.id} onClick={() => openProject(project)}><span className={`project-icon ${project.kind}`}>{project.kind === "forestry" ? <Trees /> : project.kind === "product" ? <FileBarChart /> : project.kind === "disclosure" ? <FileText /> : <Gauge />}</span><div className="project-main"><strong>{project.info.name}</strong><span>{kindMeta[project.kind].label} · {project.info.year} · {project.info.client || "未填写委托单位"}</span><small className={errors ? "project-review-error" : "project-review-note"}>{errors || warnings ? `规则检查：${errors} 项错误 · ${warnings} 项待复核` : "规则检查无提示 · 仍需人工复核"}</small></div>{project.isDemo && <span className="demo-badge">演示</span>}<span className="status-badge">{project.status === "complete" ? "标记完成" : project.status === "review" ? "待复核" : "草稿"}</span><button className="icon-button danger" title="删除项目" onClick={(e) => { e.stopPropagation(); if (confirm("确认删除这个本地项目？")) void deleteProject(project.id); }}><Trash2 size={16} /></button><ChevronRight size={18} /></article>; })}
     </div></section>
     {creating && <div className="modal-backdrop" onMouseDown={() => setCreating(null)}><div className="modal-card" onMouseDown={(e) => e.stopPropagation()}><span className={`project-icon ${creating}`}>{creating === "forestry" ? <Trees /> : creating === "product" ? <FileBarChart /> : creating === "disclosure" ? <FileText /> : <Gauge />}</span><h3>新建{kindMeta[creating].label}项目</h3><p>先给项目一个清晰名称，其他信息可在工作台中逐步补充。</p><label>项目名称<input autoFocus value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === "Enter" && void create()} placeholder="例如：某制造企业 2026 年碳排放报告" /></label><div><button className="ghost-button" onClick={() => setCreating(null)}>取消</button><button className="primary-button" disabled={!name.trim()} onClick={() => void create()}>创建并进入</button></div></div></div>}
   </main>;
