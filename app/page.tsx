@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 /* eslint-disable @next/next/no-html-link-for-pages */
-import { ArrowRight, BookOpen, Calculator, FileText, FolderOpen, Leaf, Plus } from "lucide-react";
+import { ArrowRight, BookOpen, Calculator, FileText, FolderOpen, Leaf, Plus, Target } from "lucide-react";
 import { lessons } from "../lib/learning-content";
 import { moduleNames, parseProjects, PROJECT_STORAGE_KEY, type PracticeProject } from "../lib/practice";
 
@@ -34,7 +34,7 @@ export default function Home() {
     <main className="site-shell dashboard-shell">
       <header className="topbar">
         <a className="brand" href="/" aria-label="双碳学习与实践平台首页"><span>DC</span><strong>双碳学习与实践平台</strong></a>
-        <nav aria-label="主要功能"><a href="/" aria-current="page">首页</a><a href="/learn">学习中心</a><a href="/workbench">专业工作台</a></nav>
+        <nav aria-label="主要功能"><a href="/" aria-current="page">首页</a><a href="/learn">学习中心</a><a href="/workbench">专业工作台</a><a href="/jump-plan">跳跃计划</a></nav>
         <div className="top-stats"><span>本机保存</span></div>
       </header>
 
@@ -56,6 +56,7 @@ export default function Home() {
             <a href="/learn#roadmap"><BookOpen size={22} /><strong>学习中心</strong><p>30 天课程、专项实训、官方文件、模板和行业资源。</p><span>继续学习 <ArrowRight size={16} /></span></a>
             <a href="/workbench"><Leaf size={22} /><strong>专业工作台</strong><p>组织核算、造林碳汇、零碳园区及专项项目。</p><span>打开工作台 <ArrowRight size={16} /></span></a>
             <a href="/learn#templates"><FileText size={22} /><strong>模板中心</strong><p>下载原有 Word、Excel、PPT 套件，配合项目报告使用。</p><span>查看模板 <ArrowRight size={16} /></span></a>
+            <a href="/jump-plan"><Target size={22} /><strong>跳跃计划</strong><p>12 个月项目成果、月度评估与投递前复核。</p><span>查看计划 <ArrowRight size={16} /></span></a>
           </div>
         </section>
 

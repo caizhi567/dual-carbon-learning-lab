@@ -67,6 +67,17 @@ test("server renders the embedded professional workbench", async () => {
   assert.ok(template.size > 40_000);
 });
 
+test("server renders the jump plan entry and monthly evaluation", async () => {
+  const home = await render();
+  assert.match(await home.text(), /跳跃计划/);
+  const response = await render("/jump-plan");
+  assert.equal(response.status, 200);
+  const html = await response.text();
+  assert.match(html, /12 个月评估表/);
+  assert.match(html, /投递前门槛/);
+  assert.match(html, /2027\.10/);
+});
+
 test("deployment assets include all three templates and social metadata", async () => {
   const root = new URL("../", import.meta.url);
   const templateFiles = [

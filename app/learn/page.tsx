@@ -114,6 +114,8 @@ export default function Home() {
     let storedSimulator: SimulatorState | null = null;
     let storedCourseTopics: string[] = [];
     let storageFailed = false;
+    const requestedChapter = Number(new URLSearchParams(window.location.search).get("course"));
+    const chapterIndex = courseChapters.findIndex((chapter) => chapter.number === requestedChapter);
     try {
       const stored = window.localStorage.getItem(STORAGE_KEY);
       if (stored) {
@@ -164,6 +166,7 @@ export default function Home() {
         setIndustry(storedSimulator.industry);
       }
       setCompletedCourseTopics(storedCourseTopics);
+      if (chapterIndex >= 0) setActiveCourseChapter(chapterIndex);
       if (storageFailed) setStorageWarning(true);
       setStorageReady(true);
     }, 0);
@@ -273,6 +276,7 @@ export default function Home() {
           <a href="/">首页</a>
           <a href="#today" aria-current="page">学习中心</a>
           <a href="/workbench">专业工作台</a>
+          <a href="/jump-plan">跳跃计划</a>
           <a href="#roadmap">30 天课程</a>
           <a href="#mooc-course">高校课程</a>
           <a href="#special">专项实训</a>
