@@ -124,11 +124,6 @@ function Dashboard({ initialExpandedAccounting, onOpenLearning, onOpenCourse }: 
   useEffect(() => { if (initialExpandedAccounting) document.getElementById("enterprise-carbon-section")?.scrollIntoView({ block: "start" }); }, [initialExpandedAccounting]);
   const fileRef = useRef<HTMLInputElement>(null);
   const totals = projects.reduce((acc, item) => { acc[item.kind] += 1; return acc; }, { emission: 0, product: 0, forestry: 0, disclosure: 0 });
-  const accountingCards = [
-    { kind: null, label: "区域温室气体清单", description: "按五个领域建立清单；查看官方编制依据与资料路线", icon: BarChart3, tone: "teal" },
-    { kind: "emission", label: kindMeta.emission.label, description: "在此学习组织核算 8 步；首页可新建组织核算项目", icon: Gauge, tone: "teal" },
-    { kind: "product", label: kindMeta.product.label, description: "生命周期、功能单位与热点识别", icon: FileBarChart, tone: "blue" },
-  ] as const;
   const toggleDomain = (target: number) => setExpandedDomains((current) => current.map((expanded, index) => index === target ? !expanded : expanded));
   const openLearning = onOpenLearning;
 
@@ -141,21 +136,107 @@ function Dashboard({ initialExpandedAccounting, onOpenLearning, onOpenCourse }: 
     try { await importProject(await parseProjectJson(file)); } catch (error) { alert(error instanceof Error ? error.message : "导入失败"); }
   }
 
+  const domainPanels: Array<{ id?: string; title: string; note: string; body: React.ReactNode }> = [
+    {
+      id: "enterprise-carbon-section",
+      title: "01 碳资产管理",
+      note: "碳配额资产（CER）· 碳减排资产（CCER）",
+      body: <div className="asset-groups">
+        <section className="asset-group">
+          <div className="asset-group-head"><span className="asset-badge quota">碳配额资产（CER）</span><p>政府分配的排放额度，核心是企业碳排放核算：先把组织（企业）自身排放算清楚，再看产品碳足迹。</p></div>
+          <h4 className="domain-subheading">组织（企业）碳排放</h4>
+          <div className="kind-grid">
+            <button className="kind-card teal" type="button" onClick={() => openLearning("organization")}>
+              <span className="kind-icon"><Gauge /></span>
+              <strong>企业碳排放核算</strong>
+              <p>按组织边界核算 Scope 1 / 2 / 3 排放，先学 8 步编制流程，再新建核算项目并出报告。</p>
+              <span>进入组织核算 <ChevronRight size={16} /></span>
+            </button>
+            <button className="kind-card teal" type="button" onClick={() => setScreen("diagnosis")}>
+              <span className="kind-icon"><ShieldCheck /></span>
+              <strong>企业碳管理成熟度诊断</strong>
+              <p>逐项保留判断依据和来源，识别企业碳管理短板，生成可编辑的 Word 诊断初稿。</p>
+              <span>进入诊断板块 <ChevronRight size={16} /></span>
+            </button>
+          </div>
+          <h4 className="domain-subheading">产品碳足迹</h4>
+          <div className="kind-grid">
+            <button className="kind-card blue" type="button" onClick={() => { setCreating("product"); setName(""); }}>
+              <span className="kind-icon"><FileBarChart /></span>
+              <strong>产品碳足迹核算</strong>
+              <p>按生命周期阶段、功能单位与热点识别，核算单位产品碳排放。</p>
+              <span>开始创建 <ChevronRight size={16} /></span>
+            </button>
+          </div>
+        </section>
+        <section className="asset-group">
+          <div className="asset-group-head"><span className="asset-badge reduction">碳减排资产（CCER）</span><p>企业通过减排项目挣得的核证自愿减排量，核心是方法学与项目开发。</p></div>
+          <h4 className="domain-subheading">方法学与项目</h4>
+          <div className="kind-grid">
+            <button className="kind-card green" type="button" onClick={() => setScreen("methodology")}>
+              <span className="kind-icon"><BookOpen /></span>
+              <strong>方法学分析指南</strong>
+              <p>上传方法学 PDF，核对原文并生成可编辑 Word 指南。</p>
+              <span>进入方法学板块 <ChevronRight size={16} /></span>
+            </button>
+            <button className="kind-card green" type="button" onClick={() => { setCreating("forestry"); setName(""); }}>
+              <span className="kind-icon"><Trees /></span>
+              <strong>CCER 造林碳汇项目开发</strong>
+              <p>按方法学编制 PDD、填写小班台账与碳汇计算底稿。</p>
+              <span>新建造林碳汇项目 <ChevronRight size={16} /></span>
+            </button>
+          </div>
+        </section>
+      </div>,
+    },
+    {
+      title: "02 CBAM 欧盟",
+      note: "出口产品范围、嵌入排放数据与申报资料",
+      body: <BusinessGuidance mode="cbam" />,
+    },
+    {
+      title: "03 ESG 信息披露",
+      note: "通用披露草稿、关联已有核算结果和证据来源",
+      body: <div className="kind-grid">
+        <button className={`kind-card ${kindMeta.disclosure.tone}`} type="button" onClick={() => { setCreating("disclosure"); setName(""); }}>
+          <span className="kind-icon"><FileText /></span>
+          <strong>{kindMeta.disclosure.label}</strong>
+          <p>填写披露内容并导出 Word 草稿，可关联已有企业核算结果。</p>
+          <span>开始创建 <ChevronRight size={16} /></span>
+        </button>
+      </div>,
+    },
+    {
+      title: "04 零碳园区",
+      note: "园区边界、能源与排放清单、措施和进展",
+      body: <BusinessGuidance mode="park" />,
+    },
+    {
+      title: "05 区域级别温室气体清单",
+      note: "按能源、工业、农业、林草、废弃物五个领域编制清单",
+      body: <div className="kind-grid">
+        <button className="kind-card teal" type="button" onClick={() => openLearning("regional")}>
+          <span className="kind-icon"><MapPinned /></span>
+          <strong>区域温室气体清单</strong>
+          <p>按五个领域学习清单编制 9 步，逐项查看官方依据并填写案例模板。</p>
+          <span>进入区域清单步骤 <ChevronRight size={16} /></span>
+        </button>
+      </div>,
+    },
+  ];
+
   return <main className="dashboard-shell">
     <header className="dashboard-header"><TopBrand /><nav><button onClick={() => setScreen("factors")}>排放因子库</button><button onClick={() => setScreen("species")}>树种参数库</button><button className="ghost-button" onClick={() => fileRef.current?.click()}><Upload size={16} /> 导入项目</button><input ref={fileRef} type="file" accept=".json" hidden onChange={(e) => void importFile(e.target.files?.[0])} /></nav></header>
     <section className="hero-panel">
-      <div><span className="eyebrow">CARBON WORKSPACE · LOCAL-FIRST</span><h1>从碳核算到碳资产，<br /><em>按业务找到下一步。</em></h1><p>碳排放核算、CBAM、ESG、零碳园区、碳资产管理五个业务入口。已开放模块可直接填写；规划中的模块会清楚标注。项目数据保存在当前浏览器。</p><div className="hero-actions"><button className="primary-button" onClick={() => { setCreating("emission"); setName(""); }}><Plus size={18} /> 新建组织核算项目</button><a className="ghost-button" href="#specialty-projects"><FolderOpen size={17} /> 专项项目</a><button className="ghost-button" onClick={() => openProject(demoProjects[0])}><Sparkles size={17} /> 打开演示项目</button><button className="ghost-button" onClick={() => openLearning("regional")}><MapPinned size={17} /> 区域清单步骤</button><button className="ghost-button" onClick={() => openLearning("organization")}><BookOpen size={17} /> 组织核算步骤</button></div></div>
+      <div><span className="eyebrow">CARBON WORKSPACE · LOCAL-FIRST</span><h1>从碳核算到碳资产，<br /><em>按业务找到下一步。</em></h1><p>碳资产管理、CBAM 欧盟、ESG 信息披露、零碳园区、区域级别温室气体清单五个业务入口。已开放模块可直接填写；规划中的模块会清楚标注。项目数据保存在当前浏览器。</p><div className="hero-actions"><button className="primary-button" onClick={() => { setCreating("emission"); setName(""); }}><Plus size={18} /> 新建组织核算项目</button><a className="ghost-button" href="#specialty-projects"><FolderOpen size={17} /> 专项项目</a><button className="ghost-button" onClick={() => openProject(demoProjects[0])}><Sparkles size={17} /> 打开演示项目</button><button className="ghost-button" onClick={() => openLearning("regional")}><MapPinned size={17} /> 区域清单步骤</button><button className="ghost-button" onClick={() => openLearning("organization")}><BookOpen size={17} /> 组织核算步骤</button></div></div>
       <div className="hero-stat-card"><span>本地项目总览</span><strong>{projects.length}</strong><p>个可继续编辑的项目</p><div>{Object.entries(totals).map(([kind, total]) => <div key={kind}><i className={`dot ${kind}`} />{kindMeta[kind as ProjectKind].short}<b>{total}</b></div>)}</div></div>
     </section>
     <section className="dashboard-section daily-briefing"><div><span className="eyebrow">DAILY BRIEFING</span><h2>每日双碳资讯与工作点</h2><p>每天 9:00 在 Codex 对话中接收最新简报；工作台提供权威来源入口，正式判断以原文和项目适用范围为准。</p></div><div className="daily-briefing-links"><a href="https://www.mee.gov.cn/ywgz/ydqhbh/wsqtkz/index.shtml" target="_blank" rel="noopener noreferrer">生态环境部 · 气候政策 ↗</a><a href="https://www.ndrc.gov.cn/xwdt/tzgg/" target="_blank" rel="noopener noreferrer">国家发展改革委 · 通知 ↗</a><a href="https://taxation-customs.ec.europa.eu/carbon-border-adjustment-mechanism_en" target="_blank" rel="noopener noreferrer">欧盟委员会 · CBAM ↗</a><a href="https://kjs.mof.gov.cn/zt/qykcxplzz/kcxplzz/" target="_blank" rel="noopener noreferrer">财政部 · 可持续披露 ↗</a></div></section>
     <section className="dashboard-section"><div className="section-heading"><div><span className="eyebrow">BUSINESS MODULES</span><h2>五大业务界面</h2></div><p>选择业务方向，进入已开放的填写与报告流程。</p></div><div className="domain-list">
-      <section id="enterprise-carbon-section" onClick={(event) => { if (!(event.target as Element).closest("button, a, .domain-content")) toggleDomain(0); }} className={`domain-panel${expandedDomains[0] ? "" : " collapsed"}`}><header><div><h3>01 碳排放核算</h3><p>按区域、组织（企业）、产品、项目选择核算对象</p></div><button className="domain-toggle" type="button" aria-expanded={expandedDomains[0]} aria-controls="domain-content-1" aria-label={`${expandedDomains[0] ? "收起" : "展开"}碳排放核算板块`} onClick={() => toggleDomain(0)}>{expandedDomains[0] ? "收起" : "展开"}<ChevronDown size={16} /></button></header><div className="domain-content" id="domain-content-1" hidden={!expandedDomains[0]}><h4 className="domain-subheading">碳排放核算</h4><div className="kind-grid">{accountingCards.map((card) => { const Icon = card.icon; const regional = card.label === "区域温室气体清单"; const organization = card.kind === "emission"; return <button className={`kind-card ${card.tone}${card.kind || regional ? "" : " coming-soon"}`} key={card.label} type="button" disabled={!card.kind && !regional} onClick={() => { if (regional) openLearning("regional"); else if (organization) openLearning("organization"); else if (card.kind) { setCreating(card.kind); setName(""); } }}><span className="kind-icon"><Icon /></span><strong>{card.label}</strong><p>{card.description}</p><span>{regional || organization ? "学习编制步骤" : card.kind ? "开始创建" : "待开发"} {card.kind || regional ? <ChevronRight size={16} /> : null}</span></button>; })}</div><h4 className="domain-subheading">项目碳排放核算</h4><div className="kind-grid"><div className="kind-card project-accounting-card"><span className="kind-icon"><LineChartIcon /></span><strong>项目碳排放核算</strong><p>项目排放核算独立流程待开发；CCER 造林碳汇项目现可编制 PDD。</p><button className="ghost-button small" type="button" onClick={() => { setCreating("forestry"); setName(""); }}>进入 CCER 造林碳汇 PDD <ChevronRight size={16} /></button></div></div><h4 className="domain-subheading">企业碳管理诊断</h4><div className="kind-grid"><button className="kind-card teal" onClick={() => setScreen("diagnosis")}><span className="kind-icon"><ShieldCheck /></span><strong>企业碳管理成熟度诊断</strong><p>逐项保留判断依据和来源，生成可编辑 Word 初稿</p><span>进入诊断板块 <ChevronRight size={16} /></span></button></div></div></section>
-      <section onClick={(event) => { if (!(event.target as Element).closest("button, a, .domain-content")) toggleDomain(1); }} className={`domain-panel${expandedDomains[1] ? "" : " collapsed"}`} style={{ order: 1 }}><header><div><h3>02 CBAM 碳边境调节机制</h3><p>出口产品范围、嵌入排放数据与申报资料</p></div><button className="domain-toggle" type="button" aria-expanded={expandedDomains[1]} aria-controls="domain-content-2" onClick={() => toggleDomain(1)}>{expandedDomains[1] ? "收起" : "展开"}<ChevronDown size={16} /></button></header><div className="domain-content" id="domain-content-2" hidden={!expandedDomains[1]}><BusinessGuidance mode="cbam" /></div></section>
-      <section onClick={(event) => { if (!(event.target as Element).closest("button, a, .domain-content")) toggleDomain(3); }} className={`domain-panel${expandedDomains[3] ? "" : " collapsed"}`} style={{ order: 3 }}><header><div><h3>04 零碳园区</h3><p>园区边界、能源与排放清单、措施和进展</p></div><button className="domain-toggle" type="button" aria-expanded={expandedDomains[3]} aria-controls="domain-content-4" onClick={() => toggleDomain(3)}>{expandedDomains[3] ? "收起" : "展开"}<ChevronDown size={16} /></button></header><div className="domain-content" id="domain-content-4" hidden={!expandedDomains[3]}><BusinessGuidance mode="park" /></div></section>
-      {([
-        { title: "03 ESG 与碳信息披露", note: "通用披露草稿、关联已有核算结果和证据来源", kinds: ["disclosure"] },
-        { title: "05 碳资产管理", note: "方法学分析与配额、CCER 履约情景；交易流程待开发", kinds: [] },
-      ] as const).map((domain, index) => <section onClick={(event) => { if (!(event.target as Element).closest("button, a, .domain-content")) toggleDomain(index === 0 ? 2 : 4); }} className={`domain-panel${expandedDomains[index === 0 ? 2 : 4] ? "" : " collapsed"}`} key={domain.title} style={{ order: index === 0 ? 2 : 4 }}><header><div><h3>{domain.title}</h3><p>{domain.note}</p></div><button className="domain-toggle" type="button" aria-expanded={expandedDomains[index === 0 ? 2 : 4]} aria-controls={`domain-content-${index === 0 ? 3 : 5}`} aria-label={`${expandedDomains[index === 0 ? 2 : 4] ? "收起" : "展开"}${domain.title}`} onClick={() => toggleDomain(index === 0 ? 2 : 4)}>{expandedDomains[index === 0 ? 2 : 4] ? "收起" : "展开"}<ChevronDown size={16} /></button></header><div className="domain-content" id={`domain-content-${index === 0 ? 3 : 5}`} hidden={!expandedDomains[index === 0 ? 2 : 4]}><div className="kind-grid">{domain.kinds.map((kind) => { const meta = kindMeta[kind]; const Icon = meta.icon; return <button className={`kind-card ${meta.tone}`} key={kind} onClick={() => { setCreating(kind); setName(""); }}><span className="kind-icon"><Icon /></span><strong>{meta.label}</strong><p>填写披露内容并导出 Word 草稿</p><span>开始创建 <ChevronRight size={16} /></span></button>; })}{index === 1 && <button className="kind-card teal" type="button" onClick={() => setScreen("methodology")}><span className="kind-icon"><BookOpen /></span><strong>方法学分析指南</strong><p>上传方法学 PDF，核对原文并生成可编辑 Word 指南</p><span>进入分析板块 <ChevronRight size={16} /></span></button>}</div></div></section>)}
+      {domainPanels.map((domain, index) => <section id={domain.id} key={domain.title} onClick={(event) => { if (!(event.target as Element).closest("button, a, .domain-content")) toggleDomain(index); }} className={`domain-panel${expandedDomains[index] ? "" : " collapsed"}`} style={{ order: index }}>
+        <header><div><h3>{domain.title}</h3><p>{domain.note}</p></div><button className="domain-toggle" type="button" aria-expanded={expandedDomains[index]} aria-controls={`domain-content-${index + 1}`} aria-label={`${expandedDomains[index] ? "收起" : "展开"}${domain.title}`} onClick={() => toggleDomain(index)}>{expandedDomains[index] ? "收起" : "展开"}<ChevronDown size={16} /></button></header>
+        <div className="domain-content" id={`domain-content-${index + 1}`} hidden={!expandedDomains[index]}>{domain.body}</div>
+      </section>)}
     </div></section>
     <section className="dashboard-section"><div className="section-heading"><div><span className="eyebrow">UNIVERSITY COURSE</span><h2>第二至第七章实训</h2></div><a href="/learn#mooc-course" target="_top">查看学习中心 →</a></div><div className="course-track-grid">{courseChapters.map((chapter) => <button type="button" key={chapter.number} onClick={() => onOpenCourse(chapter.number)}><span>第 {chapter.number} 章</span><strong>{chapter.title}</strong><small>{chapter.topics.length} 个练习 · {chapter.outcome}</small><ChevronRight size={17} /></button>)}</div></section>
     <section id="specialty-projects" className="dashboard-section specialty-section"><div className="section-heading"><div><span className="eyebrow">SPECIALTY PROJECTS</span><h2>专项项目</h2></div><p>能源管理、零碳园区、碳资产、CBAM 与 EPD</p></div><div className="kind-grid">

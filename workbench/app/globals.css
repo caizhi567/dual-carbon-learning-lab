@@ -149,6 +149,14 @@ button:disabled { cursor: not-allowed; opacity: .5; }
 .domain-panel > header { display: flex; align-items: center; justify-content: space-between; gap: 15px; }.domain-panel.collapsed > header { margin-bottom: 0; }.domain-content[hidden] { display: none; }
 .domain-toggle { flex: none; display: inline-flex; align-items: center; gap: 6px; padding: 8px 10px; border: 1px solid #b7d1c8; border-radius: 7px; background: white; color: #1d6858; font-size: 12px; font-weight: 700; }.domain-toggle svg { transition: transform .2s; }.domain-toggle[aria-expanded="true"] svg { transform: rotate(180deg); }.domain-toggle:focus-visible { outline: 2px solid #1d6858; outline-offset: 2px; }
 .domain-subheading { margin: 18px 0 10px; color: #34594f; font-size: 14px; }
+.asset-groups { display: grid; gap: 18px; }
+.asset-group { padding: 2px 0; }
+.asset-group + .asset-group { padding-top: 20px; border-top: 1px dashed #d6e4dd; }
+.asset-group-head { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.asset-badge { display: inline-flex; align-items: center; padding: 5px 12px; border-radius: 999px; font-size: 13px; font-weight: 800; letter-spacing: .2px; white-space: nowrap; }
+.asset-badge.quota { background: #e4f2ec; color: #125d47; }
+.asset-badge.reduction { background: #f4efdc; color: #7a6218; }
+.asset-group-head p { flex: 1; min-width: 220px; margin: 0 !important; color: #71827b; font-size: 12px !important; line-height: 1.6; }
 .project-accounting-card { min-height: 170px; }
 .project-accounting-card .ghost-button { margin-top: 8px; }
 .kind-card { text-align: left; min-height: 222px; padding: 26px; border-radius: 15px; border: 1px solid #dde5e2; background: white; color: #172522; transition: .2s; position: relative; overflow: hidden; }
