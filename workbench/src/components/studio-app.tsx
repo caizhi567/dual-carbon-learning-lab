@@ -140,10 +140,10 @@ function Dashboard({ initialExpandedAccounting, onOpenLearning, onOpenCourse }: 
     {
       id: "enterprise-carbon-section",
       title: "01 碳资产管理",
-      note: "碳配额资产（CER）· 碳减排资产（CCER）",
+      note: "碳配额资产（CEA）· 碳减排资产（CCER）",
       body: <div className="asset-groups">
         <section className="asset-group">
-          <div className="asset-group-head"><span className="asset-badge quota">碳配额资产（CER）</span><p>政府分配的排放额度，核心是企业碳排放核算：先把组织（企业）自身排放算清楚，再看产品碳足迹。</p></div>
+          <div className="asset-group-head"><span className="asset-badge quota">碳配额资产（CEA）</span><p>政府分配的排放额度，核心是企业碳排放核算：先把组织（企业）自身排放算清楚，再看产品碳足迹。</p></div>
           <h4 className="domain-subheading">组织（企业）碳排放</h4>
           <div className="kind-grid">
             <button className="kind-card teal" type="button" onClick={() => openLearning("organization")}>
