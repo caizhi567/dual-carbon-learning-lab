@@ -16,6 +16,10 @@ npm run dev
 npm run build
 ```
 
+## Canonical Source
+
+The GitHub repository `https://github.com/caizhi567/dual-carbon-learning-lab` and its `main` branch are the single source of truth for this website. Changes made by WorkBuddy or other editors must be submitted through a branch and pull request, then merged into `main` after the checks pass. Do not maintain an independent long-lived copy outside this repository.
+
 This starter does not use `wrangler.jsonc`.
 
 ## Included Shape

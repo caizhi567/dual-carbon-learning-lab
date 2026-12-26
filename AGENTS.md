@@ -26,9 +26,9 @@ pnpm test
 
 ## 分支协作
 
-- `main`：稳定版本，只合并已经通过检查的改动。
+- `main`：唯一代码源和唯一发布分支，只合并已经通过检查的改动。
 - `design`：豆包或 WorkBuddy 的页面美化分支。
 - `codex-fix`：Codex 的功能修复和兼容性修复分支。
 
-豆包或 WorkBuddy 不要直接向 `main` 推送；完成后提交到 `design` 并创建 Pull Request，由 Codex 检查后再合并。
+豆包或 WorkBuddy 不要直接向 `main` 推送；完成后提交到 `design` 并创建 Pull Request，由 Codex 检查后再合并。不要在 WorkBuddy 内维护一份与 GitHub 分离的长期副本。任何要进入线上版本的改动，最终都必须合并到 GitHub 的 `main`。
 

@@ -1,23 +1,30 @@
-name: Dual Carbon Quality Check
+name: Quality check
 
 on:
   push:
+    branches: [main, design, codex-fix]
   pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
 
 jobs:
-  quality:
+  build-and-test:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - name: Checkout
+      - name: Check out source
         uses: actions/checkout@v4
-      - name: Setup Node.js
+
+      - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 22
-      - name: Enable pnpm
-        run: corepack enable
+          node-version: 22.13.0
+          cache: npm
+
       - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+        run: npm ci
+
       - name: Build and test
-        run: pnpm test
+        run: npm test
