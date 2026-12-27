@@ -59,8 +59,12 @@ test("server renders the embedded professional workbench", async () => {
   const root = new URL("../", import.meta.url);
   await access(new URL("public/workbench-app/index.html", root));
   const workbenchSource = await readFile(new URL("workbench/src/components/studio-app.tsx", root), "utf8");
-  for (const kind of ["energy", "park", "assets", "cbam", "epd"]) {
+  for (const kind of ["energy", "assets", "epd"]) {
     assert.match(workbenchSource, new RegExp(`kind: "${kind}"`));
+  }
+  // 零碳园区、CBAM 已从「专项项目」迁入五大业务界面 04 / 02，以工作台组件承接
+  for (const kind of ["park", "cbam"]) {
+    assert.match(workbenchSource, new RegExp(`PracticeModuleBoard kind="${kind}"`));
   }
   assert.match(workbenchSource, /原实践项目/);
   const template = await stat(new URL("public/templates/造林碳汇CCER_计算及数据录入模板.xlsx", root));
