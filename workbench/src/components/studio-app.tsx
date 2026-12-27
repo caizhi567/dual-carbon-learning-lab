@@ -43,6 +43,7 @@ import { loadProjects, saveProjects, type RegionalProject } from "@/src/regional
 import { LCA_MODELING_URL } from "@/src/product/model";
 import { ProductBoundaryForm, ProductDataTable, ProductHotspots, ProductReportDocument, ProductStartGuide } from "./product-footprint";
 import { ProjectOverview, overviewBusinesses, type OverviewItem } from "./project-overview";
+import { ForestryToolkitBoard, type ToolkitTab } from "./forestry-toolkit-board";
 
 const kindMeta: Record<ProjectKind, { label: string; short: string; tone: string; icon: typeof Leaf }> = {
   emission: { label: "组织碳排放核算", short: "组织核算", tone: "teal", icon: Gauge },
@@ -84,6 +85,7 @@ export function StudioApp() {
   const store = useProjectStore();
   const [learningMode, setLearningMode] = useState<"regional" | "organization">("regional");
   const [regionalTab, setRegionalTab] = useState<"learn" | "project">("learn");
+  const [toolkitTab, setToolkitTab] = useState<ToolkitTab>("layers");
   const [regionalProjectId, setRegionalProjectId] = useState<string | null>(null);
   const [courseChapterNumber, setCourseChapterNumber] = useState<number | null>(null);
   const [returnDomain, setReturnDomain] = useState<number | null>(null);
@@ -92,6 +94,11 @@ export function StudioApp() {
     const params = new URLSearchParams(window.location.search);
     const requestedMode = params.get("learn");
     const requestedRegional = params.get("regional");
+    const requestedToolkit = params.get("toolkit");
+    if (requestedToolkit === "layers" || requestedToolkit === "calc" || requestedToolkit === "guide" || requestedToolkit === "pdd") {
+      setToolkitTab(requestedToolkit);
+      store.setScreen("forestry-toolkit");
+    }
     if (requestedRegional === "learn" || requestedRegional === "project") {
       const requestedProject = params.get("project");
       setRegionalTab(requestedRegional);
@@ -122,16 +129,17 @@ export function StudioApp() {
   if (store.screen === "methodology") return <MethodologyBoard onBack={() => store.setScreen("dashboard")} />;
   if (store.screen === "accounting") return <AccountingGuidance mode={learningMode} onBack={() => { setReturnDomain(0); window.history.replaceState(null, "", `${workbenchPath}#enterprise-carbon-section`); store.setScreen("dashboard"); }} onHome={() => { setReturnDomain(null); window.history.replaceState(null, "", workbenchPath); store.setScreen("dashboard"); }} />;
   if (store.screen === "regional") return <RegionalInventoryBoard initialTab={regionalTab} initialProjectId={regionalProjectId} onBack={() => { setReturnDomain(4); window.history.replaceState(null, "", `${workbenchPath}#regional-section`); store.setScreen("dashboard"); }} onHome={() => { setRegionalProjectId(null); setReturnDomain(null); window.history.replaceState(null, "", workbenchPath); store.setScreen("dashboard"); }} />;
+  if (store.screen === "forestry-toolkit") return <ForestryToolkitBoard initialTab={toolkitTab} onBack={() => { setReturnDomain(0); window.history.replaceState(null, "", `${workbenchPath}#enterprise-carbon-section`); store.setScreen("dashboard"); }} onHome={() => { setReturnDomain(null); setToolkitTab("layers"); window.history.replaceState(null, "", workbenchPath); store.setScreen("dashboard"); }} />;
   if (store.screen === "factors" || store.screen === "species") return <LibraryPage type={store.screen} />;
   if (store.screen === "workspace" && store.current) return <Workspace />;
-  return <Dashboard initialExpandedDomain={returnDomain} onOpenLearning={(mode) => { setLearningMode(mode); window.history.replaceState(null, "", `${workbenchPath}?learn=${mode}`); store.setScreen("accounting"); }} onOpenCourse={(number) => { setCourseChapterNumber(number); syncParentCourse(number); window.history.replaceState(null, "", `${workbenchPath}?course=${number}`); }} onOpenRegional={(tab, projectId) => { setRegionalTab(tab); setRegionalProjectId(projectId ?? null); window.history.replaceState(null, "", `${workbenchPath}?regional=${tab}${projectId ? `&project=${encodeURIComponent(projectId)}` : ""}`); store.setScreen("regional"); }} />;
+  return <Dashboard initialExpandedDomain={returnDomain} onOpenToolkit={(tab) => { setToolkitTab(tab); window.history.replaceState(null, "", `${workbenchPath}?toolkit=${tab}`); store.setScreen("forestry-toolkit"); }} onOpenLearning={(mode) => { setLearningMode(mode); window.history.replaceState(null, "", `${workbenchPath}?learn=${mode}`); store.setScreen("accounting"); }} onOpenCourse={(number) => { setCourseChapterNumber(number); syncParentCourse(number); window.history.replaceState(null, "", `${workbenchPath}?course=${number}`); }} onOpenRegional={(tab, projectId) => { setRegionalTab(tab); setRegionalProjectId(projectId ?? null); window.history.replaceState(null, "", `${workbenchPath}?regional=${tab}${projectId ? `&project=${encodeURIComponent(projectId)}` : ""}`); store.setScreen("regional"); }} />;
 }
 
 function TopBrand({ compact = false }: { compact?: boolean }) {
   return <div className="brand-lockup"><span className="brand-mark"><Leaf size={21} /></span><div><strong>Carbon Report Studio</strong>{!compact && <small>碳咨询报告工作台</small>}</div></div>;
 }
 
-function Dashboard({ initialExpandedDomain, onOpenLearning, onOpenCourse, onOpenRegional }: { initialExpandedDomain: number | null; onOpenLearning: (mode: "regional" | "organization") => void; onOpenCourse: (number: number) => void; onOpenRegional: (tab: "learn" | "project", projectId?: string) => void }) {
+function Dashboard({ initialExpandedDomain, onOpenLearning, onOpenCourse, onOpenRegional, onOpenToolkit }: { initialExpandedDomain: number | null; onOpenLearning: (mode: "regional" | "organization") => void; onOpenCourse: (number: number) => void; onOpenRegional: (tab: "learn" | "project", projectId?: string) => void; onOpenToolkit: (tab: ToolkitTab) => void }) {
   const { projects, openProject, addProject, deleteProject, importProject, setScreen } = useProjectStore();
   const [creating, setCreating] = useState<ProjectKind | null>(null);
   const [name, setName] = useState("");
@@ -240,12 +248,15 @@ function Dashboard({ initialExpandedDomain, onOpenLearning, onOpenCourse, onOpen
               <p>上传方法学 PDF，核对原文并生成可编辑 Word 指南。</p>
               <span>进入方法学板块 <ChevronRight size={16} /></span>
             </button>
-            <button className="kind-card green" type="button" onClick={() => { setCreating("forestry"); setName(""); }}>
+            <div className="kind-card green">
               <span className="kind-icon"><Trees /></span>
               <strong>CCER 造林碳汇项目开发</strong>
-              <p>按方法学编制 PDD、填写小班台账与碳汇计算底稿。</p>
-              <span>新建造林碳汇项目 <ChevronRight size={16} /></span>
-            </button>
+              <p>按方法学编制 PDD、填写小班台账与碳汇计算底稿；内置碳层划分、40 年减排量计算模板、填表说明与 PDD 范文。</p>
+              <div className="kind-card-actions">
+                <button type="button" onClick={() => { setCreating("forestry"); setName(""); }}>新建造林碳汇项目 <ChevronRight size={15} /></button>
+                <button type="button" className="kind-card-link" onClick={() => onOpenToolkit("layers")}>碳层划分 / 40年计算模板 <ChevronRight size={15} /></button>
+              </div>
+            </div>
           </div>
         </section>
       </div>,
@@ -406,7 +417,7 @@ function Workspace() {
   }
   const lastStep = steps.length;
   return <main className="workspace-shell">
-    <header className="workspace-header"><button className="back-button" onClick={closeProject}><ArrowLeft size={18} /></button><TopBrand compact /><div className="workspace-title"><strong>{project.info.name}</strong><span>{kindMeta[project.kind].label} · {project.isDemo ? "演示参数" : "本地项目"}</span></div><div className="workspace-progress"><span>完整度</span><strong>{completeness(project)}%</strong><i><b style={{ width: `${completeness(project)}%` }} /></i></div><button className="ghost-button" disabled={saving} onClick={() => void save()}>{saved ? <Check size={17} /> : <Save size={17} />}{saving ? "保存中" : saved ? "已保存" : "保存"}</button><button className="primary-button small" disabled={saving} onClick={() => void saveAndGo(lastStep)}>{project.kind === "forestry" || project.kind === "emission" ? "直接出报告" : project.kind === "disclosure" ? "导出披露草稿" : "预览与导出"}</button></header>
+    <header className="workspace-header"><button className="back-button" onClick={closeProject}><ArrowLeft size={18} /></button><TopBrand compact /><div className="workspace-title"><strong>{project.info.name}</strong><span>{kindMeta[project.kind].label} · {project.isDemo ? "演示参数" : "本地项目"}</span></div><div className="workspace-progress"><span>完整度</span><strong>{completeness(project)}%</strong><i><b style={{ width: `${completeness(project)}%` }} /></i></div>{project.kind === "forestry" && <button className="ghost-button" disabled={saving} onClick={() => { void save().then((ok) => { if (ok) window.location.href = "/workbench-app/index.html?toolkit=layers"; }); }}><Trees size={16} /> 造林碳汇模板</button>}<button className="ghost-button" disabled={saving} onClick={() => void save()}>{saved ? <Check size={17} /> : <Save size={17} />}{saving ? "保存中" : saved ? "已保存" : "保存"}</button><button className="primary-button small" disabled={saving} onClick={() => void saveAndGo(lastStep)}>{project.kind === "forestry" || project.kind === "emission" ? "直接出报告" : project.kind === "disclosure" ? "导出披露草稿" : "预览与导出"}</button></header>
     <div className="workspace-body"><aside className="step-rail"><span className="rail-label">报告流程</span>{steps.map(([label, Icon], index) => { const count = issueCountForStep(project, issues, index + 1); return <button key={label} className={step === index + 1 ? "active" : ""} disabled={saving} onClick={() => void saveAndGo(index + 1)}><span>{index + 1 < step ? <Check size={14} /> : index + 1}</span><Icon size={17} /><b>{label}</b>{count > 0 && <i className="warn-dot" title={`${count} 项待处理`} />}</button>; })}</aside>
       <section className="workspace-content"><StepHeader step={step} project={project} issues={issueCountForStep(project, issues, step)} /><StepContent project={project} step={step} update={updateCurrent} onLocateIssue={locateIssue} /><footer className="step-footer"><button className="ghost-button" disabled={step === 1 || saving} onClick={() => void saveAndGo(step - 1)}>上一步</button><span>{saveError || `第 ${step} / ${lastStep} 步`}</span><button className="primary-button" disabled={step === lastStep || saving} onClick={() => void saveAndGo(step + 1)}>{saving ? "保存中" : "保存并继续"} <ChevronRight size={17} /></button></footer></section>
     </div>

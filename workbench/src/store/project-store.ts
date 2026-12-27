@@ -6,7 +6,7 @@ import { loadProjects, removeProject, saveProject } from "@/src/database/db";
 import { migrateProject } from "@/src/migrations/project";
 import type { CarbonProject } from "@/src/types/project";
 
-type Screen = "dashboard" | "workspace" | "factors" | "species" | "diagnosis" | "methodology" | "accounting" | "regional";
+type Screen = "dashboard" | "workspace" | "factors" | "species" | "diagnosis" | "methodology" | "accounting" | "regional" | "forestry-toolkit";
 
 interface ProjectStore {
   projects: CarbonProject[];
