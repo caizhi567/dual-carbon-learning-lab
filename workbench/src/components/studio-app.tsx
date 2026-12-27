@@ -417,7 +417,7 @@ function Workspace() {
   const lastStep = steps.length;
   return <main className="workspace-shell">
     <header className="workspace-header"><button className="back-button" onClick={closeProject}><ArrowLeft size={18} /></button><TopBrand compact /><div className="workspace-title"><strong>{project.info.name}</strong><span>{kindMeta[project.kind].label} · {project.isDemo ? "演示参数" : "本地项目"}</span></div><div className="workspace-progress"><span>完整度</span><strong>{completeness(project)}%</strong><i><b style={{ width: `${completeness(project)}%` }} /></i></div>{project.kind === "forestry" && <button className="ghost-button" disabled={saving} onClick={() => { void save().then((ok) => { if (ok) window.location.href = "/workbench-app/index.html?toolkit=layers"; }); }}><Trees size={16} /> 造林碳汇模板</button>}<button className="ghost-button" disabled={saving} onClick={() => void save()}>{saved ? <Check size={17} /> : <Save size={17} />}{saving ? "保存中" : saved ? "已保存" : "保存"}</button><button className="primary-button small" disabled={saving} onClick={() => void saveAndGo(lastStep)}>{project.kind === "forestry" || project.kind === "emission" ? "直接出报告" : project.kind === "disclosure" ? "导出披露草稿" : "预览与导出"}</button></header>
-    <div className="workspace-body"><aside className="step-rail"><span className="rail-label">报告流程</span>{steps.map(([label, Icon], index) => { const count = issueCountForStep(project, issues, index + 1); return <button key={label} className={step === index + 1 ? "active" : ""} disabled={saving} onClick={() => void saveAndGo(index + 1)}><span>{index + 1 < step ? <Check size={14} /> : index + 1}</span><Icon size={17} /><b>{label}</b>{count > 0 && <i className="warn-dot" title={`${count} 项待处理`} />}</button>; })}</aside>
+    <div className={`workspace-body${projectKind === "product" ? " product-layout" : ""}`}><aside className={`step-rail${projectKind === "product" ? " product-rail" : ""}`}><span className="rail-label">报告流程</span>{projectKind === "product" ? productRailGroups.map((group) => <div className="step-group" key={group.number}><div className="step-group-title"><span>{group.number}</span><b>{group.title}</b></div>{group.steps.map((stepIndex) => { const [label, Icon] = steps[stepIndex]; const count = issueCountForStep(project, issues, stepIndex + 1); return <button key={label} className={step === stepIndex + 1 ? "active" : ""} disabled={saving} onClick={() => void saveAndGo(stepIndex + 1)}><span>{stepIndex + 1 < step ? <Check size={14} /> : stepIndex + 1}</span><Icon size={17} /><b>{label}</b>{count > 0 && <i className="warn-dot" title={`${count} 项待处理`} />}</button>; })}</div>) : steps.map(([label, Icon], index) => { const count = issueCountForStep(project, issues, index + 1); return <button key={label} className={step === index + 1 ? "active" : ""} disabled={saving} onClick={() => void saveAndGo(index + 1)}><span>{index + 1 < step ? <Check size={14} /> : index + 1}</span><Icon size={17} /><b>{label}</b>{count > 0 && <i className="warn-dot" title={`${count} 项待处理`} />}</button>; })}</aside>
       <section className="workspace-content"><StepHeader step={step} project={project} issues={issueCountForStep(project, issues, step)} /><StepContent project={project} step={step} update={updateCurrent} onLocateIssue={locateIssue} /><footer className="step-footer"><button className="ghost-button" disabled={step === 1 || saving} onClick={() => void saveAndGo(step - 1)}>上一步</button><span>{saveError || `第 ${step} / ${lastStep} 步`}</span><button className="primary-button" disabled={step === lastStep || saving} onClick={() => void saveAndGo(step + 1)}>{saving ? "保存中" : "保存并继续"} <ChevronRight size={17} /></button></footer></section>
     </div>
     <WritingAssistPanel />
@@ -658,6 +658,14 @@ function stepDescription(step: number, kind: ProjectKind) {
 }
 
 const productStepLabels = ["项目概况", "边界设定", "数据录入", "参数与因子", "碳足迹计算", "结果解释", "排放结构", "热点与建议", "报告设置", "报告预览", "导出报告"];
+// 产品碳足迹左侧报告流程：按教材 3.4 节的 5 大流程归组，组内为 11 个小步骤（索引对应 productStepLabels）
+const productRailGroups = [
+  { number: 1, title: "确定功能单位", steps: [0] },
+  { number: 2, title: "确定核算边界", steps: [1] },
+  { number: 3, title: "收集与分配数据", steps: [2, 3] },
+  { number: 4, title: "计算 E = ΣQi×Ci", steps: [4] },
+  { number: 5, title: "结果解释与报告", steps: [5, 6, 7, 8, 9, 10] },
+] as const;
 function getStepList(kind: ProjectKind) {
   if (kind === "forestry") return forestryStepList;
   if (kind === "disclosure") return disclosureStepList;

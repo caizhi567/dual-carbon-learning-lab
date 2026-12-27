@@ -89,6 +89,15 @@ test("server renders the embedded professional workbench", async () => {
   const learnSource = await readFile(new URL("app/learn/page.tsx", root), "utf8");
   assert.match(learnSource, /course-chapter-grid/);
   assert.match(learnSource, /学习内容分类/);
+  // 产品碳足迹左侧报告流程：5 大流程为一级标题，组内包含 11 个小步骤
+  assert.match(workbenchSource, /productRailGroups/);
+  assert.match(workbenchSource, /step-group-title/);
+  for (const title of ["确定功能单位", "确定核算边界", "收集与分配数据", "计算 E = ΣQi×Ci", "结果解释与报告"]) {
+    assert.ok(workbenchSource.includes(title), `左侧流程缺少一级标题：${title}`);
+  }
+  for (const step of ["项目概况", "边界设定", "数据录入", "参数与因子", "碳足迹计算", "结果解释", "排放结构", "热点与建议", "报告设置", "报告预览", "导出报告"]) {
+    assert.ok(workbenchSource.includes(step), `左侧流程缺少小步骤：${step}`);
+  }
   const template = await stat(new URL("public/templates/造林碳汇CCER_计算及数据录入模板.xlsx", root));
   assert.ok(template.size > 40_000);
 });
