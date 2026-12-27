@@ -35,15 +35,22 @@ export function validateProject(project: CarbonProject): ValidationIssue[] {
   if (project.kind === "product") {
     if (!project.products.length) add("error", "至少需要一个产品", "products");
     project.products.forEach((product, index) => {
+      if (!product.name.trim()) add("error", "缺少产品名称", `products.${index}.name`);
+      if (!product.functionalUnit.trim()) add("error", `${product.name || "产品"}缺少功能单位`, `products.${index}.functionalUnit`);
       if (product.output <= 0) add("error", `${product.name}的产量必须大于 0`, `products.${index}.output`);
       if (!product.stages.length) add("error", `${product.name}尚未建立生命周期阶段`, `products.${index}.stages`);
-      product.stages.forEach((stage, stageIndex) => stage.activities.forEach((record, recordIndex) => {
-        const path = `products.${index}.stages.${stageIndex}.activities.${recordIndex}`;
-        if (record.quantity < 0) add("error", `${record.name || "记录"}的活动数据为负值`, path);
-        if (record.factor <= 0) add("error", `${record.name || "记录"}缺少有效排放因子`, path);
-        if (!isConvertible(record.unit, record.factorActivityUnit)) add("error", `${record.name || "记录"}的活动单位与因子单位不一致`, path);
-        if (!record.sourceMeta.verified) add("warning", `${record.name || "记录"}使用未核实因子`, path);
-      }));
+      if (!product.stages.some((stage) => stage.activities.length)) add("error", `${product.name}尚未录入生命周期活动数据`, `products.${index}.stages`);
+      if (!product.timeBoundary?.trim()) add("warning", `${product.name}未填写时间边界或核算期`, `products.${index}.timeBoundary`);
+      product.stages.forEach((stage, stageIndex) => {
+        if (!stage.activities.length) add("warning", `${product.name}的「${stage.name || `阶段 ${stageIndex + 1}`}」尚未录入活动数据`, `products.${index}.stages.${stageIndex}.activities`);
+        stage.activities.forEach((record, recordIndex) => {
+          const path = `products.${index}.stages.${stageIndex}.activities.${recordIndex}`;
+          if (record.quantity < 0) add("error", `${record.name || "记录"}的活动数据为负值`, path);
+          if (record.factor <= 0) add("error", `${record.name || "记录"}缺少有效排放因子`, path);
+          if (!isConvertible(record.unit, record.factorActivityUnit)) add("error", `${record.name || "记录"}的活动单位与因子单位不一致`, path);
+          if (!record.sourceMeta.verified) add("warning", `${record.name || "记录"}使用未核实因子`, path);
+        });
+      });
     });
   }
 

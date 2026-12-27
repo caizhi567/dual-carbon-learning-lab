@@ -61,14 +61,24 @@ export function calculateScenario(records: ActivityRecord[], scenario: Reduction
 
 export function calculateProduct(product: ProductModel) {
   const stageResults = product.stages.map((stage) => {
-    const records: ActivityRecord[] = stage.activities.map((activity) => ({ ...activity, scope: 3 }));
-    return { name: stage.name, value: calculateEmissions(records).total };
+    const records: ActivityRecord[] = stage.activities.map((activity) => ({ ...activity, scope: 3 as const }));
+    const audits = calculateEmissions(records).audits;
+    return {
+      id: stage.id,
+      name: stage.name,
+      order: stage.order,
+      value: audits.reduce((sum, audit) => sum + (audit.result ?? 0), 0),
+      activities: audits,
+    };
   });
   const total = stageResults.reduce((sum, item) => sum + item.value, 0);
+  const perUnit = product.output > 0 ? total / product.output : null;
   return {
     total,
-    perUnit: product.output > 0 ? total / product.output : null,
-    stages: stageResults,
+    perUnit,
+    // 教材表 3-40 口径：单位产品碳排放量（kgCO2e/单位）= 总排放（tCO2e）× 1000 ÷ 产量
+    perUnitKg: product.output > 0 ? total * 1000 / product.output : null,
+    stages: stageResults.map((stage) => ({ ...stage, share: total > 0 ? stage.value / total : 0 })),
   };
 }
 
