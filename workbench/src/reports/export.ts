@@ -23,6 +23,7 @@ import { calculateForestry } from "@/src/calculation/forestry";
 import { buildSourcePddDocxBlob } from "@/src/ccer/source-pdd-docx";
 import { buildDisclosureDocxBlob } from "@/src/disclosure/docx";
 import { buildEnterpriseDocxBlob } from "@/src/enterprise/docx";
+import { buildProductDocxBlob } from "@/src/product/docx";
 import { buildNarrative } from "@/src/reports/narrative";
 import { evidenceRows } from "@/src/reports/evidence";
 import { validateProject } from "@/src/validation/project";
@@ -43,6 +44,10 @@ export async function exportDocx(project: CarbonProject, mode: "draft" | "formal
   }
   if (project.kind === "emission") {
     download(await buildEnterpriseDocxBlob(project, mode), `${safeName(project.info.name)}-企业碳核算报告-${mode === "draft" ? "草稿" : "正式版"}.docx`);
+    return;
+  }
+  if (project.kind === "product") {
+    download(await buildProductDocxBlob(project, mode), `${safeName(project.info.name)}-产品碳足迹核算报告-${mode === "draft" ? "草稿" : "正式版"}.docx`);
     return;
   }
   const blob = await buildDocxBlob(project);
@@ -126,7 +131,8 @@ function resultBlocks(project: CarbonProject): Array<Paragraph | Table> {
     const product = project.products[0];
     if (!product) return [body("尚未建立产品。")];
     const value = calculateProduct(product);
-    return [body(`生命周期总排放 ${fmt(value.total)} tCO2e；单位产品碳足迹 ${value.perUnit === null ? "待补充产量" : `${fmt(value.perUnit, 4)} tCO2e/${product.outputUnit}`}。`), simpleTable([["生命周期阶段", "排放量（tCO2e）"], ...value.stages.map((row) => [row.name, fmt(row.value)])])];
+    const unit = product.outputUnit || "件";
+    return [body(`生命周期总排放 ${fmt(value.total)} tCO2e；单位产品碳足迹 ${value.perUnitKg === null ? "待补充产量" : `${fmt(value.perUnitKg, 3)} kgCO2e/${unit}`}。`), simpleTable([["生命周期阶段", "排放量（tCO2e）", "占比"], ...value.stages.map((row) => [row.name, fmt(row.value), `${fmt(row.share * 100, 1)}%`])])];
   }
   const value = calculateEmissions(project.activities);
   return [body(`温室气体排放总量 ${fmt(value.total)} tCO2e。`), simpleTable([["范围", "排放量（tCO2e）"], ["Scope 1", fmt(value.byScope[1])], ["Scope 2", fmt(value.byScope[2])], ["Scope 3", fmt(value.byScope[3])]])];

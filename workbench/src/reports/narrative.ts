@@ -1,5 +1,6 @@
-import { calculateEmissions, calculateProduct } from "@/src/calculation/emission";
+import { calculateEmissions } from "@/src/calculation/emission";
 import { calculateForestry } from "@/src/calculation/forestry";
+import { buildProductReportData } from "@/src/product/report-data";
 import type { CarbonProject } from "@/src/types/project";
 
 const number = (value: number, digits = 2) => new Intl.NumberFormat("zh-CN", { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(value);
@@ -16,14 +17,9 @@ export function buildNarrative(project: CarbonProject): string[] {
     ];
   }
   if (project.kind === "product") {
-    const product = project.products[0];
-    if (!product) return ["尚未建立产品，无法生成生命周期分析。"];
-    const result = calculateProduct(product);
-    const top = [...result.stages].sort((a, b) => b.value - a.value)[0];
-    return [
-      `${product.name}生命周期总排放为 ${number(result.total)} tCO2e。${result.perUnit === null ? "产品产量缺失，暂不能计算单位产品碳足迹。" : `按功能单位“${product.functionalUnit}”计算，单位产品碳足迹为 ${number(result.perUnit, 4)} tCO2e/${product.outputUnit}。`}`,
-      top ? `${top.name}阶段排放为 ${number(top.value)} tCO2e，占生命周期总排放的 ${percent(result.total > 0 ? top.value / result.total : 0)}，是当前主要贡献阶段。` : "尚无足够数据分析生命周期阶段贡献。",
-    ];
+    const data = buildProductReportData(project);
+    if (!data) return ["尚未建立产品，无法生成生命周期分析。"];
+    return data.narrative.slice(0, 4);
   }
   const result = calculateEmissions(project.activities);
   const top = result.bySource[0];

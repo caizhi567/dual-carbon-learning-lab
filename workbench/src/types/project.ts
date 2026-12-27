@@ -48,6 +48,17 @@ export interface ProductModel {
   outputUnit: string;
   functionalUnit: string;
   stages: ProductStage[];
+  /** 产品碳足迹补充信息（对应 ISO 14067 / 教材 3.4 节；旧项目缺省时按默认值处理） */
+  boundaryType?: "cradle-to-gate" | "cradle-to-grave";
+  reportStandard?: string;
+  timeBoundary?: string;
+  cutOffCriteria?: string;
+  allocationMethod?: string;
+  modelingTool?: string;
+  dataSources?: string;
+  exclusions?: string;
+  assumptions?: string;
+  dataQualityNote?: string;
 }
 
 export interface ForestrySubcompartment {

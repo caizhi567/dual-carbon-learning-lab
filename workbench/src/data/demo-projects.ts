@@ -1,5 +1,6 @@
 import type { CarbonProject, ProjectKind, SourceMeta } from "@/src/types/project";
 import { migrateProject } from "@/src/migrations/project";
+import { createBlankProduct, textbookExampleProduct, TEXTBOOK_EXAMPLE_BOUNDARY } from "@/src/product/model";
 
 const demoSource = (source: string, unit: string): SourceMeta => ({
   source,
@@ -45,21 +46,10 @@ export const productDemo: CarbonProject = {
   ...structuredClone(emissionDemo),
   id: "demo-product-2025",
   kind: "product",
-  info: { ...emissionDemo.info, name: "产品 A 生命周期碳足迹分析", boundary: "从原材料获取到产品出厂。" },
+  info: { ...emissionDemo.info, name: "电容器用压嵌绝缘套管碳足迹核算（教学示例）", boundary: TEXTBOOK_EXAMPLE_BOUNDARY },
   activities: [],
-  products: [{
-    id: "p1",
-    name: "产品 A",
-    output: 10_000,
-    outputUnit: "件",
-    functionalUnit: "1 件产品 A",
-    stages: [
-      { id: "st1", name: "原材料获取", order: 1, activities: [{ id: "pa1", stageId: "st1", category: "材料", name: "钢材", materialName: "钢材", quantity: 120, unit: "t", factor: 1.9, factorMassUnit: "tCO2e", factorActivityUnit: "t", quality: "medium", sourceMeta: demoSource("演示材料因子，请核实", "tCO2e/t") }] },
-      { id: "st2", name: "生产制造", order: 2, activities: [{ id: "pa2", stageId: "st2", category: "能源", name: "生产电力", quantity: 86_000, unit: "kWh", factor: 0.42, factorMassUnit: "kgCO2e", factorActivityUnit: "kWh", quality: "high", sourceMeta: demoSource("演示电力因子，请核实", "kgCO2e/kWh") }] },
-      { id: "st3", name: "运输", order: 3, activities: [{ id: "pa3", stageId: "st3", category: "运输", name: "成品运输", quantity: 42_000, unit: "tkm", factor: 0.083, factorMassUnit: "kgCO2e", factorActivityUnit: "tkm", quality: "medium", sourceMeta: demoSource("演示运输因子，请核实", "kgCO2e/tkm") }] },
-    ],
-  }],
-  report: { ...emissionDemo.report, title: "产品碳足迹分析报告" },
+  products: [textbookExampleProduct()],
+  report: { ...emissionDemo.report, title: "产品碳足迹核算报告" },
 };
 
 export const forestryDemo: CarbonProject = migrateProject({
@@ -97,11 +87,11 @@ export function createBlankProject(kind: ProjectKind, name: string): CarbonProje
   return migrateProject({
     id: crypto.randomUUID(), schemaVersion: 2, kind, isDemo: false, status: "draft",
     info: { name, client: "", year: new Date().getFullYear(), location: "", boundary: "" },
-    activities: [], products: kind === "product" ? [{ id: crypto.randomUUID(), name: "产品 1", output: 0, outputUnit: "件", functionalUnit: "1 件产品", stages: [] }] : [],
+    activities: [], products: kind === "product" ? [createBlankProduct()] : [],
     forestry: [], forestrySettings: { methodologyName: "待填写", methodologyVersion: "待核实", creditingYears: 30, enabledPools: ["aboveground", "belowground"] },
     scenarios: [], disclosure: kind === "disclosure" ? { sections: {}, evidence: "" } : undefined,
     enterpriseReport: kind === "emission" ? { fields: {}, equipment: [], meters: [], evidence: [] } : undefined,
-    report: { title: kind === "forestry" ? "造林碳汇分析报告" : kind === "product" ? "产品碳足迹分析报告" : kind === "disclosure" ? "碳信息披露与 ESG 草稿" : "企业温室气体排放核算报告", client: "", compiler: "", date: created.slice(0, 10), hiddenSections: [] },
+    report: { title: kind === "forestry" ? "造林碳汇分析报告" : kind === "product" ? "产品碳足迹核算报告" : kind === "disclosure" ? "碳信息披露与 ESG 草稿" : "企业温室气体排放核算报告", client: "", compiler: "", date: created.slice(0, 10), hiddenSections: [] },
     createdAt: created, updatedAt: created,
   });
 }

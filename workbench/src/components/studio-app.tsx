@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowLeft, BarChart3, BookOpen, Check, ChevronDown, ChevronRight, CircleAlert, Database,
-  Download, FileBarChart, FileText, FolderOpen, Trees, Gauge, Home, Leaf, MapPinned,
+  Download, ExternalLink, FileBarChart, FileText, FolderOpen, Trees, Gauge, Home, Leaf, MapPinned,
   LineChart as LineChartIcon, Plus, Save, Settings2, ShieldCheck, Sparkles, Trash2, Upload,
 } from "lucide-react";
 import { Bar, BarChart, CartesianGrid, Cell, Legend, Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
@@ -16,7 +16,7 @@ import { exportProjectCsv, exportProjectJson, exportProjectXlsx, parseProjectJso
 import { exportDocx, exportPdf } from "@/src/reports/export";
 import { buildNarrative } from "@/src/reports/narrative";
 import { useProjectStore } from "@/src/store/project-store";
-import type { ActivityRecord, CarbonProject, ForestrySubcompartment, ProductActivity, ProjectKind } from "@/src/types/project";
+import type { ActivityRecord, CarbonProject, ForestrySubcompartment, ProjectKind } from "@/src/types/project";
 import { completeness, validateProject } from "@/src/validation/project";
 import { ccerStepForPath } from "@/src/ccer/field-manifest";
 import { ReportDocument } from "./report-document";
@@ -40,11 +40,13 @@ import { moduleNames, parseProjects, PROJECT_STORAGE_KEY, type PracticeProject }
 import { courseChapters } from "../../../lib/mooc-course";
 import { CoursePracticeBoard } from "./course-practice-board";
 import { loadProjects, saveProjects, type RegionalProject } from "@/src/regional/model";
+import { LCA_MODELING_URL } from "@/src/product/model";
+import { ProductBoundaryForm, ProductDataTable, ProductHotspots, ProductReportDocument, ProductStartGuide } from "./product-footprint";
 import { ProjectOverview, overviewBusinesses, type OverviewItem } from "./project-overview";
 
 const kindMeta: Record<ProjectKind, { label: string; short: string; tone: string; icon: typeof Leaf }> = {
   emission: { label: "组织碳排放核算", short: "组织核算", tone: "teal", icon: Gauge },
-  product: { label: "产品碳排放核算", short: "产品核算", tone: "blue", icon: FileBarChart },
+  product: { label: "产品碳足迹核算", short: "产品碳足迹", tone: "blue", icon: FileBarChart },
   forestry: { label: "林业碳汇", short: "林业碳汇", tone: "green", icon: Trees },
   disclosure: { label: "碳信息披露 / ESG", short: "ESG 披露", tone: "blue", icon: FileText },
 };
@@ -419,6 +421,11 @@ function StepHeader({ step, project, issues }: { step: number; project: CarbonPr
 function StepContent({ project, step, update, onLocateIssue }: { project: CarbonProject; step: number; update: (fn: (p: CarbonProject) => CarbonProject) => void; onLocateIssue: (path: string) => void }) {
   if (project.kind === "forestry") return <SourcePddWorkspace project={project} group={pddGroups[step - 1].id} update={update} />;
   if (project.kind === "disclosure") return <DisclosureStep project={project} step={step} update={update} />;
+  if (project.kind === "product") {
+    if (step === 1) return <div className="stack"><ProductStartGuide project={project} update={update} /><ProjectInfoForm project={project} update={update} /></div>;
+    if (step === 2) return <ProductBoundaryForm project={project} update={update} />;
+    if (step === 8) return <ProductHotspots project={project} />;
+  }
   if (step === 1) return <ProjectInfoForm project={project} update={update} />;
   if (step === 2) return <BoundaryForm project={project} update={update} />;
   if (step === 3) return <DataEntry project={project} update={update} />;
@@ -489,7 +496,7 @@ function BoundaryForm({ project, update }: EditorProps) {
 
 function DataEntry({ project, update }: EditorProps) {
   if (project.kind === "forestry") return <ForestryTable project={project} update={update} />;
-  if (project.kind === "product") return <ProductTable project={project} update={update} />;
+  if (project.kind === "product") return <ProductDataTable project={project} update={update} />;
   return <ActivityTable project={project} update={update} />;
 }
 
@@ -497,17 +504,6 @@ function ActivityTable({ project, update }: EditorProps) {
   const setRow = (index: number, key: keyof ActivityRecord, value: unknown) => update((p) => ({ ...p, activities: p.activities.map((row, i) => i === index ? { ...row, [key]: value } : row) }));
   const add = () => update((p) => ({ ...p, activities: [...p.activities, blankActivity()] }));
   return <Card title="活动数据台账" note="每行活动数据都绑定一个排放因子和来源，计算结果可逐行追溯。" action={<button className="primary-button small" onClick={add}><Plus size={16} /> 添加排放源</button>}><div className="table-scroll"><table className="data-table"><thead><tr><th>范围</th><th>类别</th><th>排放源</th><th>活动数据</th><th>单位</th><th>排放因子</th><th>因子单位</th><th>质量</th><th /></tr></thead><tbody>{project.activities.map((row, i) => <tr key={row.id}><td><select value={row.scope} onChange={(e) => setRow(i, "scope", Number(e.target.value))}><option value={1}>S1</option><option value={2}>S2</option><option value={3}>S3</option></select></td><td><input value={row.category} onChange={(e) => setRow(i, "category", e.target.value)} /></td><td><input value={row.name} onChange={(e) => setRow(i, "name", e.target.value)} /></td><td><input type="number" value={row.quantity} onChange={(e) => setRow(i, "quantity", Number(e.target.value))} /></td><td><input value={row.unit} onChange={(e) => setRow(i, "unit", e.target.value)} /></td><td><input type="number" step="any" value={row.factor} onChange={(e) => setRow(i, "factor", Number(e.target.value))} /></td><td><span className="unit-pair"><select value={row.factorMassUnit} onChange={(e) => setRow(i, "factorMassUnit", e.target.value)}><option>kgCO2e</option><option>tCO2e</option></select>/<input value={row.factorActivityUnit} onChange={(e) => setRow(i, "factorActivityUnit", e.target.value)} /></span></td><td><select value={row.quality} onChange={(e) => setRow(i, "quality", e.target.value)}><option value="high">高</option><option value="medium">中</option><option value="low">低</option></select></td><td><button className="icon-button danger" onClick={() => update((p) => ({ ...p, activities: p.activities.filter((_, x) => x !== i) }))}><Trash2 size={15} /></button></td></tr>)}</tbody></table>{!project.activities.length && <EmptyRows text="尚无活动数据。添加第一条排放源开始核算。" />}</div></Card>;
-}
-
-function ProductTable({ project, update }: EditorProps) {
-  const product = project.products[0];
-  if (!product) return null;
-  const updateProduct = (patch: Partial<typeof product>) => update((p) => ({ ...p, products: [{ ...p.products[0], ...patch }, ...p.products.slice(1)] }));
-  const setActivity = (stageIndex: number, rowIndex: number, key: keyof ProductActivity, value: unknown) => update((p) => ({ ...p, products: p.products.map((product, pi) => pi ? product : ({ ...product, stages: product.stages.map((stage, si) => si !== stageIndex ? stage : ({ ...stage, activities: stage.activities.map((row, ri) => ri === rowIndex ? { ...row, [key]: value } : row) })) })) }));
-  return <div className="stack"><Card title="产品与功能单位"><div className="form-grid"><Field label="产品名称"><input value={product.name} onChange={(e) => updateProduct({ name: e.target.value })} /></Field><Field label="产量"><input type="number" value={product.output} onChange={(e) => updateProduct({ output: Number(e.target.value) })} /></Field><Field label="产量单位"><input value={product.outputUnit} onChange={(e) => updateProduct({ outputUnit: e.target.value })} /></Field><Field label="功能单位"><input value={product.functionalUnit} onChange={(e) => updateProduct({ functionalUnit: e.target.value })} /></Field></div></Card>
-    {product.stages.map((stage, si) => <Card key={stage.id} title={stage.name} note={`生命周期阶段 ${si + 1}`} action={<button className="ghost-button small" onClick={() => update((p) => ({ ...p, products: p.products.map((x, pi) => pi ? x : ({ ...x, stages: x.stages.map((s, ix) => ix === si ? ({ ...s, activities: [...s.activities, { ...blankActivity(), stageId: s.id }] }) : s) })) }))}><Plus size={15} /> 添加数据</button>}><div className="table-scroll"><table className="data-table"><thead><tr><th>活动名称</th><th>数量</th><th>单位</th><th>因子</th><th>因子单位</th><th /></tr></thead><tbody>{stage.activities.map((row, ri) => <tr key={row.id}><td><input value={row.name} onChange={(e) => setActivity(si, ri, "name", e.target.value)} /></td><td><input type="number" value={row.quantity} onChange={(e) => setActivity(si, ri, "quantity", Number(e.target.value))} /></td><td><input value={row.unit} onChange={(e) => setActivity(si, ri, "unit", e.target.value)} /></td><td><input type="number" step="any" value={row.factor} onChange={(e) => setActivity(si, ri, "factor", Number(e.target.value))} /></td><td>{row.factorMassUnit}/{row.factorActivityUnit}</td><td><button className="icon-button danger" onClick={() => update((p) => ({ ...p, products: p.products.map((x, pi) => pi ? x : ({ ...x, stages: x.stages.map((s, ix) => ix !== si ? s : ({ ...s, activities: s.activities.filter((_, ix2) => ix2 !== ri) })) })) }))}><Trash2 size={15} /></button></td></tr>)}</tbody></table></div></Card>)}
-    <button className="add-stage" onClick={() => updateProduct({ stages: [...product.stages, { id: crypto.randomUUID(), name: `阶段 ${product.stages.length + 1}`, order: product.stages.length + 1, activities: [] }] })}><Plus size={17} /> 添加生命周期阶段</button>
-  </div>;
 }
 
 function ForestryTable({ project, update }: EditorProps) {
@@ -551,7 +547,8 @@ function ReportSettings({ project, update }: EditorProps) {
 
 function ReportEditor({ project, update }: EditorProps) {
   const issues = validateProject(project);
-  return <div className="report-editor"><aside><span>报告结构</span>{["封面", "项目概况", "核算结果", "结果分析", "方法说明", "风险清单"].map((item, i) => <button className={i === 2 ? "active" : ""} key={item}><span>{String(i + 1).padStart(2, "0")}</span>{item}</button>)}</aside><div className="report-canvas"><ReportDocument project={project} /></div><aside className="report-inspector"><span>本节设置</span><label>人工结论<textarea rows={8} value={project.report.customConclusion || ""} onChange={(e) => update((p) => ({ ...p, report: { ...p.report, customConclusion: e.target.value } }))} placeholder="在此补充结论…" /></label><WritingAssistButtons project={project} fieldId="report:customConclusion" fieldTitle="人工结论" value={project.report.customConclusion || ""} guidance="结合已经核实的核算结果，说明管理建议、限制条件及待核实事项；不要把内部核对写成第三方核查结论。" /><div className="risk-summary"><strong>完整性检查</strong><b>{completeness(project)}%</b><p>{issues.length ? `${issues.length} 项仍需处理` : "当前检查通过"}</p></div></aside></div>;
+  const sections = project.kind === "product" ? ["封面", "目标与范围", "清单分析", "碳足迹计算", "结果解释", "数据来源", "复核待办"] : ["封面", "项目概况", "核算结果", "结果分析", "方法说明", "风险清单"];
+  return <div className="report-editor"><aside><span>报告结构</span>{sections.map((item, i) => <button className={i === 2 ? "active" : ""} key={item}><span>{String(i + 1).padStart(2, "0")}</span>{item}</button>)}</aside><div className="report-canvas">{project.kind === "product" ? <ProductReportDocument project={project} /> : <ReportDocument project={project} />}</div><aside className="report-inspector"><span>本节设置</span><label>人工结论<textarea rows={8} value={project.report.customConclusion || ""} onChange={(e) => update((p) => ({ ...p, report: { ...p.report, customConclusion: e.target.value } }))} placeholder="在此补充结论…" /></label><WritingAssistButtons project={project} fieldId="report:customConclusion" fieldTitle="人工结论" value={project.report.customConclusion || ""} guidance="结合已经核实的核算结果，说明管理建议、限制条件及待核实事项；不要把内部核对写成第三方核查结论。" /><div className="risk-summary"><strong>完整性检查</strong><b>{completeness(project)}%</b><p>{issues.length ? `${issues.length} 项仍需处理` : "当前检查通过"}</p></div></aside></div>;
 }
 
 function EnterpriseExportCenter({ project }: { project: CarbonProject }) {
@@ -573,6 +570,7 @@ function ExportCenter({ project, onLocateIssue }: { project: CarbonProject; onLo
   const errors = issues.filter((i) => i.severity === "error");
   const pddChecks = project.kind === "forestry" ? buildPddGenerationChecks(project) : [];
   const formalBlocked = isFormalPddBlocked(pddChecks);
+  const isProduct = project.kind === "product";
   const [force, setForce] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   async function guarded(type: "draft" | "formal" | "pdf") {
@@ -581,7 +579,11 @@ function ExportCenter({ project, onLocateIssue }: { project: CarbonProject; onLo
     try { setBusy(type); if (type === "draft") await exportDocx(project, "draft"); else if (type === "formal") await exportDocx(project, "formal"); else await exportPdf(project); } catch (error) { alert(error instanceof Error ? error.message : "导出失败"); } finally { setBusy(null); }
   }
   const blocked = (unverified || errors.length > 0) && !force;
-  return <div className={`export-layout ${project.kind === "forestry" ? "ccer-export-layout" : ""}`}><div className="export-preview">{project.kind === "forestry" ? <CcerPddPreview project={project} onLocate={onLocateIssue} /> : <ReportDocument project={project} />}</div><aside className="export-panel"><div className="score-ring"><strong>{completeness(project)}</strong><span>报告完整度</span></div>{(unverified || errors.length > 0 || formalBlocked) && <div className="export-warning"><CircleAlert /><div><strong>{project.kind === "forestry" ? "正式 PDD 导出受限" : "正式文件导出受限"}</strong><p>{errors.length ? `有 ${errors.length} 项必填错误；` : ""}{unverified ? "包含未核实参数；" : ""}{project.kind === "forestry" && pddChecks.some((check) => check.id === "excel-not-verified") ? "Excel 结果未核实。" : ""}</p></div></div>}<div className="export-buttons"><button onClick={() => exportProjectJson(project)}><FileText />项目备份 JSON</button><button onClick={() => exportProjectCsv(project)}><FileBarChart />数据清单 CSV</button>{project.kind === "forestry" ? <button onClick={() => void exportCcerCalculationWorkbook(project)}><Database />CCER 计算工作簿</button> : <button onClick={() => exportProjectXlsx(project)}><Database />完整工作簿 XLSX</button>}{project.kind === "forestry" ? <><button disabled={blocked || busy !== null} onClick={() => void guarded("draft")}><Download />{busy === "draft" ? "正在生成…" : "PDD 草稿 Word"}</button><button className="primary-export" disabled={formalBlocked || busy !== null} onClick={() => void guarded("formal")}><Download />{busy === "formal" ? "正在生成…" : "正式 PDD Word"}</button></> : <button className="primary-export" disabled={blocked || busy !== null} onClick={() => void guarded("draft")}><Download />{busy === "draft" ? "正在生成…" : "可编辑报告 DOCX"}</button>}<button className="primary-export" disabled={blocked || busy !== null} onClick={() => void guarded("pdf")}><Download />{busy === "pdf" ? "正在生成…" : project.kind === "forestry" ? "当前网页预览 PDF" : "正式版报告 PDF"}</button></div>{(unverified || errors.length > 0) && <label className="risk-confirm"><input type="checkbox" checked={force} onChange={(e) => setForce(e.target.checked)} /><span>我已了解缺失和示例风险，仅导出带明确标记的草稿文件。</span></label>}<p className="export-note">{project.kind === "forestry" ? "正式 PDD 不允许绕过阻断项；请先完成必填信息并导入经 Excel/WPS 重算核验的结果。" : "建议先导出 JSON 作为项目备份。Word 报告可继续编辑，PDF 用于定稿预览。"}</p></aside></div>;
+  const preview = project.kind === "forestry" ? <CcerPddPreview project={project} onLocate={onLocateIssue} /> : isProduct ? <ProductReportDocument project={project} /> : <ReportDocument project={project} />;
+  const formatNote = isProduct
+    ? "按《碳资产管理》3.4 节与 ISO 14067 结构生成产品碳足迹报告：功能单位、系统边界、清单分析、碳足迹计算（表 3-40 口径）、结果解释、改进建议与附录。草稿中【待填写】【待核实】及教学示例内容会明确标注。"
+    : "建议先导出 JSON 作为项目备份。Word 报告可继续编辑，PDF 用于定稿预览。";
+  return <div className={`export-layout ${project.kind === "forestry" ? "ccer-export-layout" : ""}`}><div className="export-preview">{preview}</div><aside className="export-panel"><div className="score-ring"><strong>{completeness(project)}</strong><span>报告完整度</span></div>{(unverified || errors.length > 0 || formalBlocked) && <div className="export-warning"><CircleAlert /><div><strong>{project.kind === "forestry" ? "正式 PDD 导出受限" : isProduct ? "导出前请复核" : "正式文件导出受限"}</strong><p>{errors.length ? `有 ${errors.length} 项必填错误；` : ""}{unverified ? "包含未核实参数；" : ""}{project.kind === "forestry" && pddChecks.some((check) => check.id === "excel-not-verified") ? "Excel 结果未核实。" : ""}</p></div></div>}<div className="export-buttons"><button onClick={() => exportProjectJson(project)}><FileText />项目备份 JSON</button><button onClick={() => exportProjectCsv(project)}><FileBarChart />数据清单 CSV</button>{project.kind === "forestry" ? <button onClick={() => void exportCcerCalculationWorkbook(project)}><Database />CCER 计算工作簿</button> : <button onClick={() => exportProjectXlsx(project)}><Database />完整工作簿 XLSX</button>}{project.kind === "forestry" ? <><button disabled={blocked || busy !== null} onClick={() => void guarded("draft")}><Download />{busy === "draft" ? "正在生成…" : "PDD 草稿 Word"}</button><button className="primary-export" disabled={formalBlocked || busy !== null} onClick={() => void guarded("formal")}><Download />{busy === "formal" ? "正在生成…" : "正式 PDD Word"}</button></> : <button className="primary-export" disabled={blocked || busy !== null} onClick={() => void guarded("draft")}><Download />{busy === "draft" ? "正在生成…" : isProduct ? "产品碳足迹报告 DOCX" : "可编辑报告 DOCX"}</button>}<button className="primary-export" disabled={blocked || busy !== null} onClick={() => void guarded("pdf")}><Download />{busy === "pdf" ? "正在生成…" : project.kind === "forestry" ? "当前网页预览 PDF" : isProduct ? "导出报告 PDF" : "正式版报告 PDF"}</button></div>{(unverified || errors.length > 0) && <label className="risk-confirm"><input type="checkbox" checked={force} onChange={(e) => setForce(e.target.checked)} /><span>我已了解缺失和示例风险，仅导出带明确标记的草稿文件。</span></label>}<p className="export-note">{formatNote}</p>{isProduct && <a className="product-export-link" href={LCA_MODELING_URL} target="_blank" rel="noopener noreferrer"><ExternalLink size={14} /> 需要生命周期建模？打开在线 LCA 建模平台</a>}</aside></div>;
 }
 
 function LibraryPage({ type }: { type: "factors" | "species" }) {
@@ -605,18 +607,54 @@ function blankForest(): ForestrySubcompartment {
   return { id: crypto.randomUUID(), forestUnit: "新林班", code: `XB-${Date.now().toString().slice(-4)}`, areaHa: 0, species: "待填写", plantingYear: new Date().getFullYear(), initialAge: 1, densityPerHa: 0, survivalRate: 1, preservationRate: 1, averageDbhCm: 0, averageHeightM: 0, stockM3Ha: 0, bef: 0, rootShootRatio: 0, woodDensityTPerM3: 0, carbonFraction: 0.47, baselineTco2e: 0, projectEmissionsTco2e: 0, leakageTco2e: 0, bufferRate: 0.1, sourceMeta: { source: "待填写", verified: false, isDemo: false, owner: "user" } };
 }
 function getResult(project: CarbonProject) {
-  if (project.kind === "forestry") { const r = calculateForestry(project.forestry, project.forestrySettings); return { metrics: [{ label: "累计净碳汇", value: `${fmt(r.netTco2e)} tCO2e`, note: "扣除基准线、排放、泄漏与缓冲" }, { label: "年均净碳汇", value: `${fmt(r.annualTco2e)} tCO2e/a`, note: `${project.forestrySettings.creditingYears} 年计入期` }, { label: "单位面积碳汇", value: `${fmt(r.perHaTco2e)} tCO2e/ha`, note: `${fmt(r.totalAreaHa)} ha 纳入核算` }], audits: r.audits }; }
-  if (project.kind === "product") { const product = project.products[0]; const r = product ? calculateProduct(product) : { total: 0, perUnit: null, stages: [] }; const audits = product ? product.stages.flatMap((stage) => calculateEmissions(stage.activities.map((a) => ({ ...a, scope: 3 as const }))).audits) : []; return { metrics: [{ label: "生命周期总排放", value: `${fmt(r.total)} tCO2e`, note: `${r.stages.length} 个阶段` }, { label: "单位产品碳足迹", value: r.perUnit === null ? "待补充产量" : `${fmt(r.perUnit, 4)} tCO2e`, note: product?.functionalUnit || "功能单位待填写" }, { label: "主要阶段", value: [...r.stages].sort((a, b) => b.value - a.value)[0]?.name || "暂无", note: "按阶段贡献排序" }], audits }; }
-  const r = calculateEmissions(project.activities); return { metrics: [{ label: "排放总量", value: `${fmt(r.total)} tCO2e`, note: `${project.activities.length} 条活动数据` }, { label: "Scope 1", value: `${fmt(r.byScope[1])} tCO2e`, note: "直接排放" }, { label: "Scope 2 + 3", value: `${fmt(r.byScope[2] + r.byScope[3])} tCO2e`, note: "能源与其他间接排放" }], audits: r.audits };
+  if (project.kind === "forestry") {
+    const r = calculateForestry(project.forestry, project.forestrySettings);
+    return { metrics: [{ label: "累计净碳汇", value: `${fmt(r.netTco2e)} tCO2e`, note: "扣除基准线、排放、泄漏与缓冲" }, { label: "年均净碳汇", value: `${fmt(r.annualTco2e)} tCO2e/a`, note: `${project.forestrySettings.creditingYears} 年计入期` }, { label: "单位面积碳汇", value: `${fmt(r.perHaTco2e)} tCO2e/ha`, note: `${fmt(r.totalAreaHa)} ha 纳入核算` }], audits: r.audits };
+  }
+  if (project.kind === "product") {
+    const product = project.products[0];
+    const r = product ? calculateProduct(product) : { total: 0, perUnit: null, perUnitKg: null, stages: [] };
+    const audits = product ? product.stages.flatMap((stage) => calculateEmissions(stage.activities.map((a) => ({ ...a, scope: 3 as const }))).audits.map((audit) => ({ ...audit, label: `${stage.name} · ${audit.label}` }))) : [];
+    const top = r.stages.length ? [...r.stages].sort((a, b) => b.value - a.value)[0] : null;
+    const topShare = top ? ("share" in top ? top.share : r.total > 0 ? top.value / r.total : 0) : 0;
+    return { metrics: [
+      { label: "生命周期总排放", value: `${fmt(r.total)} tCO2e`, note: `${r.stages.length} 个生命周期阶段` },
+      { label: "单位产品碳足迹", value: r.perUnitKg === null ? "待补充产量" : `${fmt(r.perUnitKg, 3)} kgCO2e/${product?.outputUnit || "件"}`, note: product?.functionalUnit || "功能单位待填写" },
+      { label: "主要贡献阶段", value: top ? `${top.name} ${fmt(topShare * 100, 1)}%` : "暂无", note: "按阶段贡献排序" },
+    ], audits };
+  }
+  const r = calculateEmissions(project.activities);
+  return { metrics: [{ label: "排放总量", value: `${fmt(r.total)} tCO2e`, note: `${project.activities.length} 条活动数据` }, { label: "Scope 1", value: `${fmt(r.byScope[1])} tCO2e`, note: "直接排放" }, { label: "Scope 2 + 3", value: `${fmt(r.byScope[2] + r.byScope[3])} tCO2e`, note: "能源与其他间接排放" }], audits: r.audits };
 }
-function chartData(project: CarbonProject) { if (project.kind === "forestry") return calculateForestry(project.forestry, project.forestrySettings).bySpecies; if (project.kind === "product") return project.products[0] ? calculateProduct(project.products[0]).stages : []; return calculateEmissions(project.activities).bySource.slice(0, 6); }
+function chartData(project: CarbonProject) { if (project.kind === "forestry") return calculateForestry(project.forestry, project.forestrySettings).bySpecies; if (project.kind === "product") return project.products[0] ? calculateProduct(project.products[0]).stages.map((stage) => ({ name: stage.name, value: stage.value })) : []; return calculateEmissions(project.activities).bySource.slice(0, 6); }
+const productStepTexts = [
+  "填写项目信息；可先点击「载入教材示例：电容器用压嵌绝缘套管」参照教材 3.4.3 案例。",
+  "按教材流程确定边界类型、系统边界、时间边界、取舍原则和分配方法；需要建模时可打开在线 LCA 建模平台。",
+  "按生命周期阶段录入活动数据、排放因子、来源与凭证，自动计算各阶段排放；可一键载入教材示例。",
+  "集中核对排放因子来源、凭证编号和核实状态。",
+  "按 E = Σ(Qi × Ci) 汇总阶段排放、总排放与单位产品碳足迹（kgCO2e/单位），查看逐行审计链。",
+  "自动生成结果解释，说明阶段贡献、热点与数据质量。",
+  "查看阶段排放结构图与贡献排序。",
+  "按活动数据排放量排序识别热点，并给出数据质量与改进建议。",
+  "配置报告标题、委托单位、编制信息与人工结论。",
+  "按产品碳足迹报告结构审阅目标范围、清单分析、计算与结论。",
+  "导出可编辑的产品碳足迹报告 DOCX 或 PDF；需要建模可回到在线 LCA 建模平台。",
+];
 function stepDescription(step: number, kind: ProjectKind) {
   if (kind === "forestry") return ["填写封面及项目身份。", "依次填写 A.1—A.8。", "依次填写 B.1—B.7.3，并核对计算底稿。", "填写 C.1—C.3 的日期与期限。", "填写 D.1—D.2 的环境影响。", "填写附件 1—6，并上传附件 2、3 扫描页。", "一键生成带待填写标记的 Word 草稿；正式版须通过检查。"][step - 1];
   if (kind === "disclosure") return ["填写披露主体、年度和报告标题。", "逐节填写经核实的披露文字。", "关联已有企业核算结果，记录凭证来源。", "检查待补项并导出可编辑 Word 草稿。"][step - 1];
-  const texts = ["建立报告封面与项目识别信息。", "定义本次核算所覆盖的组织、过程或地块。", kind === "product" ? "按生命周期阶段录入活动数据。" : "录入 Scope 1、2、3 活动数据。", "集中核对参数值、来源和核实状态。", "查看关键指标及逐行计算审计链。", "将计算结果转换为可用于报告的专业文字。", "通过结构图、排序图和趋势图识别重点。", "比较基线与措施实施后的变化。", "配置报告封面、编制信息与人工结论。", kind === "emission" ? "按企业报告四章逐节填写，并上传资料附件。" : "在 A4 版式中审阅并补充报告内容。", "完成最后检查并导出项目与正式文件。"]; return texts[step - 1];
+  if (kind === "product") return productStepTexts[step - 1];
+  const texts = ["建立报告封面与项目识别信息。", "定义本次核算所覆盖的组织、过程或地块。", "录入 Scope 1、2、3 活动数据。", "集中核对参数值、来源和核实状态。", "查看关键指标及逐行计算审计链。", "将计算结果转换为可用于报告的专业文字。", "通过结构图、排序图和趋势图识别重点。", "比较基线与措施实施后的变化。", "配置报告封面、编制信息与人工结论。", "在 A4 版式中审阅并补充报告内容。", "完成最后检查并导出项目与正式文件。"]; return texts[step - 1];
 }
 
-function getStepList(kind: ProjectKind) { return kind === "forestry" ? forestryStepList : kind === "disclosure" ? disclosureStepList : kind === "emission" ? stepList.map(([label, icon], index) => [index === 9 ? "企业报告编制" : label, icon] as const) : stepList; }
+const productStepLabels = ["项目概况", "边界设定", "数据录入", "参数与因子", "碳足迹计算", "结果解释", "排放结构", "热点与建议", "报告设置", "报告预览", "导出报告"];
+function getStepList(kind: ProjectKind) {
+  if (kind === "forestry") return forestryStepList;
+  if (kind === "disclosure") return disclosureStepList;
+  if (kind === "emission") return stepList.map(([label, icon], index) => [index === 9 ? "企业报告编制" : label, icon] as const);
+  if (kind === "product") return stepList.map(([label, icon], index) => [productStepLabels[index] || label, icon] as const);
+  return stepList;
+}
 function issueCountForStep(project: CarbonProject, issues: ReturnType<typeof validateProject>, step: number) {
   if (project.kind !== "forestry") return issues.length;
   return step === forestryStepList.length ? issues.length : 0;
