@@ -132,14 +132,14 @@ export function StudioApp() {
   if (store.screen === "forestry-toolkit") return <ForestryToolkitBoard initialTab={toolkitTab} onBack={() => { setReturnDomain(0); window.history.replaceState(null, "", `${workbenchPath}#enterprise-carbon-section`); store.setScreen("dashboard"); }} onHome={() => { setReturnDomain(null); setToolkitTab("layers"); window.history.replaceState(null, "", workbenchPath); store.setScreen("dashboard"); }} />;
   if (store.screen === "factors" || store.screen === "species") return <LibraryPage type={store.screen} />;
   if (store.screen === "workspace" && store.current) return <Workspace />;
-  return <Dashboard initialExpandedDomain={returnDomain} onOpenToolkit={(tab) => { setToolkitTab(tab); window.history.replaceState(null, "", `${workbenchPath}?toolkit=${tab}`); store.setScreen("forestry-toolkit"); }} onOpenLearning={(mode) => { setLearningMode(mode); window.history.replaceState(null, "", `${workbenchPath}?learn=${mode}`); store.setScreen("accounting"); }} onOpenCourse={(number) => { setCourseChapterNumber(number); syncParentCourse(number); window.history.replaceState(null, "", `${workbenchPath}?course=${number}`); }} onOpenRegional={(tab, projectId) => { setRegionalTab(tab); setRegionalProjectId(projectId ?? null); window.history.replaceState(null, "", `${workbenchPath}?regional=${tab}${projectId ? `&project=${encodeURIComponent(projectId)}` : ""}`); store.setScreen("regional"); }} />;
+  return <Dashboard initialExpandedDomain={returnDomain} onOpenToolkit={(tab) => { setToolkitTab(tab); window.history.replaceState(null, "", `${workbenchPath}?toolkit=${tab}`); store.setScreen("forestry-toolkit"); }} onOpenLearning={(mode) => { setLearningMode(mode); window.history.replaceState(null, "", `${workbenchPath}?learn=${mode}`); store.setScreen("accounting"); }} onOpenRegional={(tab, projectId) => { setRegionalTab(tab); setRegionalProjectId(projectId ?? null); window.history.replaceState(null, "", `${workbenchPath}?regional=${tab}${projectId ? `&project=${encodeURIComponent(projectId)}` : ""}`); store.setScreen("regional"); }} />;
 }
 
 function TopBrand({ compact = false }: { compact?: boolean }) {
   return <div className="brand-lockup"><span className="brand-mark"><Leaf size={21} /></span><div><strong>Carbon Report Studio</strong>{!compact && <small>碳咨询报告工作台</small>}</div></div>;
 }
 
-function Dashboard({ initialExpandedDomain, onOpenLearning, onOpenCourse, onOpenRegional, onOpenToolkit }: { initialExpandedDomain: number | null; onOpenLearning: (mode: "regional" | "organization") => void; onOpenCourse: (number: number) => void; onOpenRegional: (tab: "learn" | "project", projectId?: string) => void; onOpenToolkit: (tab: ToolkitTab) => void }) {
+function Dashboard({ initialExpandedDomain, onOpenLearning, onOpenRegional, onOpenToolkit }: { initialExpandedDomain: number | null; onOpenLearning: (mode: "regional" | "organization") => void; onOpenRegional: (tab: "learn" | "project", projectId?: string) => void; onOpenToolkit: (tab: ToolkitTab) => void }) {
   const { projects, openProject, addProject, deleteProject, importProject, setScreen } = useProjectStore();
   const [creating, setCreating] = useState<ProjectKind | null>(null);
   const [name, setName] = useState("");
@@ -376,7 +376,6 @@ function Dashboard({ initialExpandedDomain, onOpenLearning, onOpenCourse, onOpen
         <div className="domain-content" id={`domain-content-${index + 1}`} hidden={!expandedDomains[index]}>{domain.body}</div>
       </section>)}
     </div></section>
-    <section className="dashboard-section"><div className="section-heading"><div><span className="eyebrow">UNIVERSITY COURSE</span><h2>第二至第七章实训</h2></div><a href="/learn#mooc-course" target="_top">查看学习中心 →</a></div><div className="course-track-grid">{courseChapters.map((chapter) => <button type="button" key={chapter.number} onClick={() => onOpenCourse(chapter.number)}><span>第 {chapter.number} 章</span><strong>{chapter.title}</strong><small>{chapter.topics.length} 个练习 · {chapter.outcome}</small><ChevronRight size={17} /></button>)}</div></section>
     <ProjectOverview items={overviewItems} onGoDomain={goToDomain} />
     {creating && <div className="modal-backdrop" onMouseDown={() => setCreating(null)}><div className="modal-card" onMouseDown={(e) => e.stopPropagation()}><span className={`project-icon ${creating}`}>{creating === "forestry" ? <Trees /> : creating === "product" ? <FileBarChart /> : creating === "disclosure" ? <FileText /> : <Gauge />}</span><h3>新建{kindMeta[creating].label}项目</h3><p>先给项目一个清晰名称，其他信息可在工作台中逐步补充。</p><label>项目名称<input autoFocus value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === "Enter" && void create()} placeholder="例如：某制造企业 2026 年碳排放报告" /></label><div><button className="ghost-button" onClick={() => setCreating(null)}>取消</button><button className="primary-button" disabled={!name.trim()} onClick={() => void create()}>创建并进入</button></div></div></div>}
   </main>;

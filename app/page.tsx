@@ -53,7 +53,7 @@ export default function Home() {
         <section className="dashboard-section">
           <div className="dashboard-section-heading"><h2>从这里继续</h2></div>
           <div className="dashboard-entry-grid">
-            <a href="/learn#roadmap"><BookOpen size={22} /><strong>学习中心</strong><p>30 天课程、专项实训、官方文件、模板和行业资源。</p><span>继续学习 <ArrowRight size={16} /></span></a>
+            <a href="/learn#roadmap"><BookOpen size={22} /><strong>学习中心</strong><p>课程学习（30 天课程、高校课程实训）、实践训练、模板与资料按类型归组。</p><span>继续学习 <ArrowRight size={16} /></span></a>
             <a href="/workbench"><Leaf size={22} /><strong>专业工作台</strong><p>组织核算、造林碳汇、零碳园区及专项项目。</p><span>打开工作台 <ArrowRight size={16} /></span></a>
             <a href="/learn#templates"><FileText size={22} /><strong>模板中心</strong><p>下载原有 Word、Excel、PPT 套件，配合项目报告使用。</p><span>查看模板 <ArrowRight size={16} /></span></a>
             <a href="/jump-plan"><Target size={22} /><strong>跳跃计划</strong><p>12 个月项目成果、月度评估与投递前复核。</p><span>查看计划 <ArrowRight size={16} /></span></a>

@@ -204,6 +204,8 @@ export default function Home() {
   const specialTopic = specialTopics[activeSpecialTopic];
   const courseChapter = courseChapters[activeCourseChapter];
   const courseTopicCount = courseChapters.reduce((sum, chapter) => sum + chapter.topics.length, 0);
+  const specialLessonCount = specialTopics.reduce((sum, topic) => sum + topic.lessons.length, 0);
+  const resourceCount = resourceGroups.reduce((sum, group) => sum + group.links.length, 0);
   const inventory = useMemo(() => calculateInventory(inventoryInputs, includeScope3), [inventoryInputs, includeScope3]);
 
   const reportSummary = inventory.valid
@@ -277,12 +279,9 @@ export default function Home() {
           <a href="#today" aria-current="page">学习中心</a>
           <a href="/workbench">专业工作台</a>
           <a href="/jump-plan">跳跃计划</a>
-          <a href="#roadmap">30 天课程</a>
-          <a href="#mooc-course">高校课程</a>
-          <a href="#special">专项实训</a>
-          <a href="#simulator">核算实训</a>
-          <a href="#templates">模板中心</a>
-          <a href="#resources">行业资源</a>
+          <a href="#courses">课程学习</a>
+          <a href="#practice">实践训练</a>
+          <a href="#kit">模板与资料</a>
         </nav>
         <div className="top-stats" aria-label="学习概况">
           <span>{completed}/30 已完成</span>
@@ -381,6 +380,42 @@ export default function Home() {
         </aside>
       </section>
 
+      <section className="page-section learn-map-section" id="learning-map" aria-labelledby="learning-map-title">
+        <div className="content-width">
+          <div className="section-heading">
+            <p className="eyebrow">LEARNING MAP · BY TYPES</p>
+            <h2 id="learning-map-title">学习内容分类：同类型内容放在一块</h2>
+            <p>学习中心按内容类型分成三组：课程学习、实践训练、模板与资料。下方各区块也按这三组顺序排列，点分类卡片可直达对应内容。</p>
+          </div>
+          <div className="learn-map-groups">
+            <article className="learn-map-card">
+              <header><span>01</span><div><h3>课程学习</h3><p>系统课程，按天数或章节顺序推进</p></div></header>
+              <a href="#roadmap"><strong>30 天入门课程</strong><small>30 天 · {learningStages.length} 个阶段 · 每日一课</small><b>去学习 →</b></a>
+              <a href="#mooc-course"><strong>高校课程 · 第二至第七章实训</strong><small>{courseChapters.length} 章 · {courseTopicCount} 个小节练习</small><b>去学习 →</b></a>
+            </article>
+            <article className="learn-map-card">
+              <header><span>02</span><div><h3>实践训练</h3><p>动手练习与自检，把知识变成成果</p></div></header>
+              <a href="#special"><strong>专项咨询与节能实践</strong><small>{specialTopics.length} 个专题 · {specialLessonCount} 课</small><b>去实践 →</b></a>
+              <a href="#simulator"><strong>企业温室气体核算实训</strong><small>在线试算 · 范围一 / 二 / 三与报告摘要</small><b>去实训 →</b></a>
+              <a href="#skills"><strong>实践能力清单</strong><small>{competencyChecklist.length} 项能力自检</small><b>去自检 →</b></a>
+            </article>
+            <article className="learn-map-card">
+              <header><span>03</span><div><h3>模板与资料</h3><p>边学边用的模板与可核验来源</p></div></header>
+              <a href="#templates"><strong>模板中心</strong><small>{templates.length} 套 Word / Excel / PPT 模板</small><b>去下载 →</b></a>
+              <a href="#resources"><strong>行业资源库</strong><small>{resourceGroups.length} 类 · {resourceCount} 条官方资源</small><b>去查阅 →</b></a>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <div className="learn-group-band" id="courses">
+        <div className="content-width">
+          <span>01</span>
+          <div><p className="eyebrow">GROUP 01 · COURSES</p><h2>课程学习</h2></div>
+          <p>30 天入门课程与高校课程第二至第七章实训放在同一组，按天数或章节顺序学习。</p>
+        </div>
+      </div>
+
       <section className="page-section roadmap-section" id="roadmap">
         <div className="content-width">
           <div className="section-heading">
@@ -413,17 +448,28 @@ export default function Home() {
 
       <section className="page-section course-section" id="mooc-course">
         <div className="content-width">
-          <div className="section-heading"><p className="eyebrow">UNIVERSITY COURSE</p><h2>碳资产管理与核算 · 第二至第七章</h2><p>依据西北大学课程公开大纲编写的原创学习任务，非课程视频或讲义摘录。{completedCourseTopics.length}/{courseTopicCount} 小节已完成。</p><a href={courseUrl} target="_blank" rel="noreferrer">查看中国大学 MOOC 原课程 ↗</a></div>
-          <div className="course-tabs" role="tablist" aria-label="课程章节">
-            {courseChapters.map((chapter, index) => <button type="button" role="tab" aria-selected={index === activeCourseChapter} className={index === activeCourseChapter ? "active" : ""} key={chapter.number} onClick={() => setActiveCourseChapter(index)}><span>第 {chapter.number} 章</span><strong>{chapter.title}</strong></button>)}
+          <div className="section-heading"><p className="eyebrow">UNIVERSITY COURSE · 第二至第七章实训</p><h2>碳资产管理与核算 · 第二至第七章</h2><p>依据西北大学课程公开大纲编写的原创学习任务，非课程视频或讲义摘录。点选章节卡片查看本节知识要点与动手任务，{completedCourseTopics.length}/{courseTopicCount} 小节已完成。</p><a href={courseUrl} target="_blank" rel="noreferrer">查看中国大学 MOOC 原课程 ↗</a></div>
+          <div className="course-chapter-grid" role="tablist" aria-label="第二至第七章实训">
+            {courseChapters.map((chapter, index) => {
+              const done = chapter.topics.filter((topic) => completedCourseTopics.includes(topic.id)).length;
+              return <button type="button" role="tab" aria-selected={index === activeCourseChapter} className={index === activeCourseChapter ? "active" : ""} key={chapter.number} onClick={() => setActiveCourseChapter(index)}><span>第 {chapter.number} 章{done > 0 ? ` · 已完成 ${done}/${chapter.topics.length}` : ""}</span><strong>{chapter.title}</strong><small>{chapter.topics.length} 个练习 · {chapter.outcome}</small><i aria-hidden="true">→</i></button>;
+            })}
           </div>
-          <div className="course-chapter-heading"><div><h3>第 {courseChapter.number} 章 · {courseChapter.title}</h3><p>本章成果：{courseChapter.outcome}</p><small>{courseChapter.caution}</small></div><a href={`/workbench?course=${courseChapter.number}`}>进入对应工作台 →</a></div>
+          <div className="course-chapter-heading"><div><h3>第 {courseChapter.number} 章 · {courseChapter.title}</h3><p>本章成果：{courseChapter.outcome}</p><small>{courseChapter.caution}</small></div><a href={`/workbench?course=${courseChapter.number}`}>进入第 {courseChapter.number} 章实训记录 →</a></div>
           <div className="course-topic-list">
             {courseChapter.topics.map((topic) => <article key={topic.id}><div className="course-topic-title"><span>{topic.id}</span><h4>{topic.title}</h4><label><input type="checkbox" checked={completedCourseTopics.includes(topic.id)} onChange={() => toggleCourseTopic(topic.id)} /> 已完成</label></div><p><strong>知识要点</strong>{topic.point}</p><p><strong>动手任务</strong>{topic.task}</p></article>)}
           </div>
           <div className="course-source"><span>本章官方延伸</span><a href={courseChapter.source.url} target="_blank" rel="noreferrer">{courseChapter.source.title} ↗</a></div>
         </div>
       </section>
+
+      <div className="learn-group-band" id="practice">
+        <div className="content-width">
+          <span>02</span>
+          <div><p className="eyebrow">GROUP 02 · PRACTICE</p><h2>实践训练</h2></div>
+          <p>专项咨询与节能实践、企业核算实训和能力自检放在同一组，学完就动手做。</p>
+        </div>
+      </div>
 
       <section className="page-section special-section" id="special">
         <div className="content-width">
@@ -435,7 +481,7 @@ export default function Home() {
             </div>
             <div className="special-progress">
               <strong>{progress.completedSpecialLessons.length}</strong>
-              <span>/ 12 课已完成</span>
+              <span>/ {specialLessonCount} 课已完成</span>
             </div>
           </div>
           <div className="special-tabs" role="tablist" aria-label="专项学习主题">
@@ -581,6 +627,33 @@ export default function Home() {
         </div>
       </section>
 
+      <section className="page-section skill-section" id="skills">
+        <div className="content-width skill-layout">
+          <div className="section-heading">
+            <p className="eyebrow">PRACTICE CHECKLIST</p>
+            <h2>最终目标不是“看完”，而是能独立复算</h2>
+            <p>能力清单也保存在当前浏览器中。全部完成后，就可以使用模板做一次自己的迷你盘查。</p>
+            <div className="skill-score"><strong>{progress.completedSkills.length}</strong><span>/ {competencyChecklist.length} 项能力</span></div>
+          </div>
+          <div className="skill-checklist">
+            {competencyChecklist.map((skill) => (
+              <label key={skill} className={progress.completedSkills.includes(skill) ? "checked" : ""}>
+                <input type="checkbox" checked={progress.completedSkills.includes(skill)} onChange={() => toggleSkill(skill)} />
+                <span>{skill}</span>
+              </label>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <div className="learn-group-band" id="kit">
+        <div className="content-width">
+          <span>03</span>
+          <div><p className="eyebrow">GROUP 03 · KIT &amp; SOURCES</p><h2>模板与资料</h2></div>
+          <p>Word / Excel / PPT 模板与官方行业资源放在同一组，学习和实务都用得上。</p>
+        </div>
+      </div>
+
       <section className="page-section template-section" id="templates">
         <div className="content-width">
           <div className="section-heading">
@@ -628,25 +701,6 @@ export default function Home() {
                 <small>建议阅读：{link.read}</small>
                 <footer><span>核验 {link.verifiedOn}</span><b>打开官网 ↗</b></footer>
               </a>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <section className="page-section skill-section" id="skills">
-        <div className="content-width skill-layout">
-          <div className="section-heading">
-            <p className="eyebrow">PRACTICE CHECKLIST</p>
-            <h2>最终目标不是“看完”，而是能独立复算</h2>
-            <p>能力清单也保存在当前浏览器中。全部完成后，就可以使用模板做一次自己的迷你盘查。</p>
-            <div className="skill-score"><strong>{progress.completedSkills.length}</strong><span>/ {competencyChecklist.length} 项能力</span></div>
-          </div>
-          <div className="skill-checklist">
-            {competencyChecklist.map((skill) => (
-              <label key={skill} className={progress.completedSkills.includes(skill) ? "checked" : ""}>
-                <input type="checkbox" checked={progress.completedSkills.includes(skill)} onChange={() => toggleSkill(skill)} />
-                <span>{skill}</span>
-              </label>
             ))}
           </div>
         </div>

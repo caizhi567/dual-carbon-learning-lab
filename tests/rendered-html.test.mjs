@@ -37,6 +37,21 @@ test("server renders the preserved learning center", async () => {
   assert.match(html, /模板中心：边学边用同一套成果/);
   assert.match(html, /碳资产管理与核算 · 第二至第七章/);
   assert.match(html, /高校课程/);
+  // 学习中心按类型分组，原工作台「第二至第七章实训」卡片迁入高校课程区块
+  assert.match(html, /学习内容分类/);
+  assert.match(html, /id="courses"/);
+  assert.match(html, /id="practice"/);
+  assert.match(html, /id="kit"/);
+  assert.match(html, /course-chapter-grid/);
+  assert.match(html, /第二至第七章实训/);
+  const learnText = html.replace(/<!-- -->/g, "");
+  assert.match(learnText, /第 2 章/);
+  assert.match(learnText, /7 个练习 · 形成一份县域五领域清单的边界、数据来源和缺口台账/);
+  assert.match(learnText, /第 7 章/);
+  assert.match(learnText, /3 个练习 · 形成碳金融方案的资产、合规、数据和风险初筛表/);
+  assert.ok(html.indexOf('id="roadmap"') < html.indexOf('id="mooc-course"'));
+  assert.ok(html.indexOf('id="mooc-course"') < html.indexOf('id="special"'));
+  assert.ok(html.indexOf('id="skills"') < html.indexOf('id="templates"'));
 });
 
 test("server renders the practice center", async () => {
@@ -69,6 +84,11 @@ test("server renders the embedded professional workbench", async () => {
   assert.match(overviewSource, /id="project-overview"/);
   assert.match(overviewSource, /export function ProjectOverview/);
   assert.doesNotMatch(workbenchSource, /原实践项目|专项项目|最近项目/);
+  // 高校课程实训入口只在学习中心出现，工作台首页不再重复展示
+  assert.doesNotMatch(workbenchSource, /第二至第七章实训|course-track-grid|onOpenCourse/);
+  const learnSource = await readFile(new URL("app/learn/page.tsx", root), "utf8");
+  assert.match(learnSource, /course-chapter-grid/);
+  assert.match(learnSource, /学习内容分类/);
   const template = await stat(new URL("public/templates/造林碳汇CCER_计算及数据录入模板.xlsx", root));
   assert.ok(template.size > 40_000);
 });
