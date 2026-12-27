@@ -32,6 +32,7 @@ import { EnterpriseReportWorkspace } from "./enterprise-report-workspace";
 import { EnterpriseReportDocument } from "./enterprise-report-document";
 import { BusinessGuidance } from "./business-guidance";
 import { AccountingGuidance } from "./accounting-guidance";
+import { RegionalInventoryBoard } from "./regional-inventory-board";
 import { enterpriseFormalProblems } from "@/src/enterprise/template";
 import { isMethodologyRequestCurrent, methodologyPrompt, useMethodologyAnalysis } from "@/src/methodology/guide";
 import { moduleDescriptions, moduleNames, parseProjects, PROJECT_STORAGE_KEY, type PracticeProject, type ProjectKind as PracticeKind } from "../../../lib/practice";
@@ -79,12 +80,16 @@ function syncParentCourse(number: number | null) {
 export function StudioApp() {
   const store = useProjectStore();
   const [learningMode, setLearningMode] = useState<"regional" | "organization">("regional");
+  const [regionalTab, setRegionalTab] = useState<"learn" | "project">("learn");
   const [courseChapterNumber, setCourseChapterNumber] = useState<number | null>(null);
-  const [returnToAccounting, setReturnToAccounting] = useState(false);
+  const [returnDomain, setReturnDomain] = useState<number | null>(null);
   useEffect(() => {
     void store.initialize();
-    const requestedMode = new URLSearchParams(window.location.search).get("learn");
-    let requestedChapter = new URLSearchParams(window.location.search).get("course");
+    const params = new URLSearchParams(window.location.search);
+    const requestedMode = params.get("learn");
+    const requestedRegional = params.get("regional");
+    if (requestedRegional === "learn" || requestedRegional === "project") { setRegionalTab(requestedRegional); store.setScreen("regional"); }
+    let requestedChapter = params.get("course");
     try { if (!requestedChapter && window.parent !== window) requestedChapter = new URLSearchParams(window.parent.location.search).get("course"); } catch { /* Standalone embedding may be cross-origin. */ }
     if (courseChapters.some((chapter) => chapter.number === Number(requestedChapter))) setCourseChapterNumber(Number(requestedChapter));
     if (requestedMode === "regional" || requestedMode === "organization") { setLearningMode(requestedMode); store.setScreen("accounting"); }
@@ -102,17 +107,18 @@ export function StudioApp() {
   }} />;
   if (store.screen === "diagnosis") return <DiagnosisBoard onBack={() => store.setScreen("dashboard")} />;
   if (store.screen === "methodology") return <MethodologyBoard onBack={() => store.setScreen("dashboard")} />;
-  if (store.screen === "accounting") return <AccountingGuidance mode={learningMode} onBack={() => { setReturnToAccounting(true); window.history.replaceState(null, "", `${workbenchPath}#enterprise-carbon-section`); store.setScreen("dashboard"); }} onHome={() => { setReturnToAccounting(false); window.history.replaceState(null, "", workbenchPath); store.setScreen("dashboard"); }} />;
+  if (store.screen === "accounting") return <AccountingGuidance mode={learningMode} onBack={() => { setReturnDomain(0); window.history.replaceState(null, "", `${workbenchPath}#enterprise-carbon-section`); store.setScreen("dashboard"); }} onHome={() => { setReturnDomain(null); window.history.replaceState(null, "", workbenchPath); store.setScreen("dashboard"); }} />;
+  if (store.screen === "regional") return <RegionalInventoryBoard initialTab={regionalTab} onBack={() => { setReturnDomain(0); window.history.replaceState(null, "", `${workbenchPath}#enterprise-carbon-section`); store.setScreen("dashboard"); }} onHome={() => { setReturnDomain(null); window.history.replaceState(null, "", workbenchPath); store.setScreen("dashboard"); }} />;
   if (store.screen === "factors" || store.screen === "species") return <LibraryPage type={store.screen} />;
   if (store.screen === "workspace" && store.current) return <Workspace />;
-  return <Dashboard initialExpandedAccounting={returnToAccounting} onOpenLearning={(mode) => { setLearningMode(mode); window.history.replaceState(null, "", `${workbenchPath}?learn=${mode}`); store.setScreen("accounting"); }} onOpenCourse={(number) => { setCourseChapterNumber(number); syncParentCourse(number); window.history.replaceState(null, "", `${workbenchPath}?course=${number}`); }} />;
+  return <Dashboard initialExpandedDomain={returnDomain} onOpenLearning={(mode) => { setLearningMode(mode); window.history.replaceState(null, "", `${workbenchPath}?learn=${mode}`); store.setScreen("accounting"); }} onOpenCourse={(number) => { setCourseChapterNumber(number); syncParentCourse(number); window.history.replaceState(null, "", `${workbenchPath}?course=${number}`); }} onOpenRegional={(tab) => { setRegionalTab(tab); window.history.replaceState(null, "", `${workbenchPath}?regional=${tab}`); store.setScreen("regional"); }} />;
 }
 
 function TopBrand({ compact = false }: { compact?: boolean }) {
   return <div className="brand-lockup"><span className="brand-mark"><Leaf size={21} /></span><div><strong>Carbon Report Studio</strong>{!compact && <small>碳咨询报告工作台</small>}</div></div>;
 }
 
-function Dashboard({ initialExpandedAccounting, onOpenLearning, onOpenCourse }: { initialExpandedAccounting: boolean; onOpenLearning: (mode: "regional" | "organization") => void; onOpenCourse: (number: number) => void }) {
+function Dashboard({ initialExpandedDomain, onOpenLearning, onOpenCourse, onOpenRegional }: { initialExpandedDomain: number | null; onOpenLearning: (mode: "regional" | "organization") => void; onOpenCourse: (number: number) => void; onOpenRegional: (tab: "learn" | "project") => void }) {
   const { projects, openProject, addProject, deleteProject, importProject, setScreen } = useProjectStore();
   const [creating, setCreating] = useState<ProjectKind | null>(null);
   const [name, setName] = useState("");
@@ -120,8 +126,8 @@ function Dashboard({ initialExpandedAccounting, onOpenLearning, onOpenCourse }: 
     try { return parseProjects(window.localStorage.getItem(PROJECT_STORAGE_KEY)); }
     catch { return []; }
   });
-  const [expandedDomains, setExpandedDomains] = useState([initialExpandedAccounting, false, false, false, false]);
-  useEffect(() => { if (initialExpandedAccounting) document.getElementById("enterprise-carbon-section")?.scrollIntoView({ block: "start" }); }, [initialExpandedAccounting]);
+  const [expandedDomains, setExpandedDomains] = useState(() => Array.from({ length: 5 }, (_, index) => index === initialExpandedDomain));
+  useEffect(() => { if (initialExpandedDomain !== null) document.getElementById(initialExpandedDomain === 0 ? "enterprise-carbon-section" : "regional-section")?.scrollIntoView({ block: "start" }); }, [initialExpandedDomain]);
   const fileRef = useRef<HTMLInputElement>(null);
   const totals = projects.reduce((acc, item) => { acc[item.kind] += 1; return acc; }, { emission: 0, product: 0, forestry: 0, disclosure: 0 });
   const toggleDomain = (target: number) => setExpandedDomains((current) => current.map((expanded, index) => index === target ? !expanded : expanded));
@@ -212,14 +218,21 @@ function Dashboard({ initialExpandedAccounting, onOpenLearning, onOpenCourse }: 
       body: <BusinessGuidance mode="park" />,
     },
     {
+      id: "regional-section",
       title: "05 区域级别温室气体清单",
-      note: "按能源、工业、农业、林草、废弃物五个领域编制清单",
+      note: "学习理解 + 项目建立；按能源、工业、农业、林草、废弃物五个领域编制",
       body: <div className="kind-grid">
-        <button className="kind-card teal" type="button" onClick={() => openLearning("regional")}>
+        <button className="kind-card teal" type="button" onClick={() => onOpenRegional("learn")}>
+          <span className="kind-icon"><BookOpen /></span>
+          <strong>① 学习理解</strong>
+          <p>教材 46 页原图、表 3-1～3-26 模板、2022 年 C 市案例，配通俗讲解与官方依据。</p>
+          <span>进入学习理解 <ChevronRight size={16} /></span>
+        </button>
+        <button className="kind-card green" type="button" onClick={() => onOpenRegional("project")}>
           <span className="kind-icon"><MapPinned /></span>
-          <strong>区域温室气体清单</strong>
-          <p>按五个领域学习清单编制 9 步，逐项查看官方依据并填写案例模板。</p>
-          <span>进入区域清单步骤 <ChevronRight size={16} /></span>
+          <strong>② 项目建立</strong>
+          <p>五大领域八张可填工作表，填活动水平与因子即出 CO₂e、汇总表与关键类别，可导出 Excel。</p>
+          <span>新建清单项目 <ChevronRight size={16} /></span>
         </button>
       </div>,
     },
@@ -228,7 +241,7 @@ function Dashboard({ initialExpandedAccounting, onOpenLearning, onOpenCourse }: 
   return <main className="dashboard-shell">
     <header className="dashboard-header"><TopBrand /><nav><button onClick={() => setScreen("factors")}>排放因子库</button><button onClick={() => setScreen("species")}>树种参数库</button><button className="ghost-button" onClick={() => fileRef.current?.click()}><Upload size={16} /> 导入项目</button><input ref={fileRef} type="file" accept=".json" hidden onChange={(e) => void importFile(e.target.files?.[0])} /></nav></header>
     <section className="hero-panel">
-      <div><span className="eyebrow">CARBON WORKSPACE · LOCAL-FIRST</span><h1>从碳核算到碳资产，<br /><em>按业务找到下一步。</em></h1><p>碳资产管理、CBAM 欧盟、ESG 信息披露、零碳园区、区域级别温室气体清单五个业务入口。已开放模块可直接填写；规划中的模块会清楚标注。项目数据保存在当前浏览器。</p><div className="hero-actions"><button className="primary-button" onClick={() => { setCreating("emission"); setName(""); }}><Plus size={18} /> 新建组织核算项目</button><a className="ghost-button" href="#specialty-projects"><FolderOpen size={17} /> 专项项目</a><button className="ghost-button" onClick={() => openProject(demoProjects[0])}><Sparkles size={17} /> 打开演示项目</button><button className="ghost-button" onClick={() => openLearning("regional")}><MapPinned size={17} /> 区域清单步骤</button><button className="ghost-button" onClick={() => openLearning("organization")}><BookOpen size={17} /> 组织核算步骤</button></div></div>
+      <div><span className="eyebrow">CARBON WORKSPACE · LOCAL-FIRST</span><h1>从碳核算到碳资产，<br /><em>按业务找到下一步。</em></h1><p>碳资产管理、CBAM 欧盟、ESG 信息披露、零碳园区、区域级别温室气体清单五个业务入口。已开放模块可直接填写；规划中的模块会清楚标注。项目数据保存在当前浏览器。</p><div className="hero-actions"><button className="primary-button" onClick={() => { setCreating("emission"); setName(""); }}><Plus size={18} /> 新建组织核算项目</button><a className="ghost-button" href="#specialty-projects"><FolderOpen size={17} /> 专项项目</a><button className="ghost-button" onClick={() => openProject(demoProjects[0])}><Sparkles size={17} /> 打开演示项目</button><button className="ghost-button" onClick={() => onOpenRegional("project")}><MapPinned size={17} /> 区域清单项目</button><button className="ghost-button" onClick={() => openLearning("regional")}><BookOpen size={17} /> 区域清单步骤</button><button className="ghost-button" onClick={() => openLearning("organization")}><BookOpen size={17} /> 组织核算步骤</button></div></div>
       <div className="hero-stat-card"><span>本地项目总览</span><strong>{projects.length}</strong><p>个可继续编辑的项目</p><div>{Object.entries(totals).map(([kind, total]) => <div key={kind}><i className={`dot ${kind}`} />{kindMeta[kind as ProjectKind].short}<b>{total}</b></div>)}</div></div>
     </section>
     <section className="dashboard-section daily-briefing"><div><span className="eyebrow">DAILY BRIEFING</span><h2>每日双碳资讯与工作点</h2><p>每天 9:00 在 Codex 对话中接收最新简报；工作台提供权威来源入口，正式判断以原文和项目适用范围为准。</p></div><div className="daily-briefing-links"><a href="https://www.mee.gov.cn/ywgz/ydqhbh/wsqtkz/index.shtml" target="_blank" rel="noopener noreferrer">生态环境部 · 气候政策 ↗</a><a href="https://www.ndrc.gov.cn/xwdt/tzgg/" target="_blank" rel="noopener noreferrer">国家发展改革委 · 通知 ↗</a><a href="https://taxation-customs.ec.europa.eu/carbon-border-adjustment-mechanism_en" target="_blank" rel="noopener noreferrer">欧盟委员会 · CBAM ↗</a><a href="https://kjs.mof.gov.cn/zt/qykcxplzz/kcxplzz/" target="_blank" rel="noopener noreferrer">财政部 · 可持续披露 ↗</a></div></section>
