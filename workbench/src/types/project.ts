@@ -116,6 +116,7 @@ export interface ProjectInfo {
   year: number;
   location: string;
   boundary: string;
+  productionSystems?: string[];
   areaHa?: number;
   startDate?: string;
   longitude?: number;
@@ -124,6 +125,7 @@ export interface ProjectInfo {
 
 export interface DisclosureDraft {
   linkedEmissionProjectId?: string;
+  boundaryMethod?: string;
   sections: Record<string, string>;
   evidence: string;
 }

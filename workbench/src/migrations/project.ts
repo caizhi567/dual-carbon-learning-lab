@@ -115,6 +115,7 @@ const projectSchema = z.object({
   status: z.enum(["draft", "calculating", "review", "complete"]),
   info: z.object({
     name: z.string(), client: z.string(), owner: z.string().optional(), year: z.number(), location: z.string(), boundary: z.string(),
+    productionSystems: z.array(z.string()).optional(),
     areaHa: z.number().optional(), startDate: z.string().optional(), longitude: z.number().optional(), latitude: z.number().optional(),
   }).passthrough(),
   activities: z.array(activitySchema),
@@ -132,7 +133,7 @@ const projectSchema = z.object({
   createdAt: z.string(),
   updatedAt: z.string(),
   ccer: z.unknown().optional(),
-  disclosure: z.object({ linkedEmissionProjectId: z.string().optional(), sections: z.record(z.string(), z.string()), evidence: z.string() }).optional(),
+  disclosure: z.object({ linkedEmissionProjectId: z.string().optional(), boundaryMethod: z.string().optional(), sections: z.record(z.string(), z.string()), evidence: z.string() }).optional(),
   enterpriseReport: z.object({
     fields: z.record(z.string(), z.string()),
     equipment: z.array(z.array(z.string())),
