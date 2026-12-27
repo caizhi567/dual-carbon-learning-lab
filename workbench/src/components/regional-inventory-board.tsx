@@ -16,7 +16,8 @@ import {
   type InventoryResult, type UncertaintyRow as DefaultU,
 } from "@/src/regional/calculate";
 import { exportRegionalJson, exportRegionalWorkbook } from "@/src/regional/excel";
-import { bookPages, officialSources, pageImage, plainChapters, type BookPage, type ReferenceSection } from "@/src/regional/reference";
+import { officialSources, pageImage, plainChapters } from "@/src/regional/reference";
+import { bookDocs, bookParts, caseDomains, type BookBlock, type CaseDomain } from "@/src/regional/book-content";
 
 type Tab = "learn" | "project";
 const fmt = formatNumber;
@@ -40,7 +41,7 @@ export function RegionalInventoryBoard({ initialTab = "learn", onBack, onHome }:
       <nav><button className="ghost-button" onClick={onBack}><ArrowLeft size={16} /> 返回上一级</button><button className="ghost-button" onClick={onHome}>返回项目中心</button></nav>
     </header>
     <div className="ri-tabs" role="tablist" aria-label="区域清单两个部分">
-      <button role="tab" aria-selected={tab === "learn"} className={tab === "learn" ? "active" : ""} onClick={() => setTab("learn")}><BookOpen size={17} /> ① 学习理解 <small>教材原图 · 通俗讲解 · 案例参考</small></button>
+      <button role="tab" aria-selected={tab === "learn"} className={tab === "learn" ? "active" : ""} onClick={() => setTab("learn")}><BookOpen size={17} /> ① 学习理解 <small>教材精读 · 通俗讲解 · 案例参考</small></button>
       <button role="tab" aria-selected={tab === "project"} className={tab === "project" ? "active" : ""} onClick={() => setTab("project")}><Table2 size={17} /> ② 项目建立 <small>填数即出结果 · 导出 Excel</small></button>
     </div>
     {tab === "learn" ? <LearningView onStartProject={() => setTab("project")} /> : <ProjectView />}
@@ -49,21 +50,60 @@ export function RegionalInventoryBoard({ initialTab = "learn", onBack, onHome }:
 
 /* ---------------------------------- ① 学习理解 ---------------------------------- */
 
+type BookFilter = "all" | "p1" | "p2" | "p3" | "p4" | "p5";
+const BOOK_FILTERS: [BookFilter, string][] = [
+  ["all", "全部 46 页"],
+  ["p1", "① 清单内容与排放源"],
+  ["p2", "② 活动水平与排放因子"],
+  ["p3", "③ 核算方法与填表模板"],
+  ["p4", "④ 报告格式与不确定性"],
+  ["p5", "⑤ C 市案例（参考）"],
+];
+
 function LearningView({ onStartProject }: { onStartProject: () => void }) {
   const [chapterId, setChapterId] = useState(plainChapters[0].id);
-  const [filter, setFilter] = useState<"all" | ReferenceSection>("all");
-  const [caseDomain, setCaseDomain] = useState<"all" | NonNullable<BookPage["caseDomain"]>>("all");
+  const [filter, setFilter] = useState<BookFilter>("all");
+  const [caseDomain, setCaseDomain] = useState<"all" | CaseDomain>("all");
+  const [docPage, setDocPage] = useState(bookDocs[0].page);
   const [lightbox, setLightbox] = useState<number | null>(null);
   const chapter = plainChapters.find((c) => c.id === chapterId) ?? plainChapters[0];
-  const pages = bookPages.map((page, index) => ({ ...page, index }))
-    .filter((p) => filter === "all" || p.section === filter)
-    .filter((p) => caseDomain === "all" || p.caseDomain === caseDomain);
-  const shown = lightbox === null ? null : bookPages[lightbox];
+  const docs = useMemo(() => bookDocs.filter((d) =>
+    (filter === "all" || d.part === filter) && (caseDomain === "all" || d.caseDomain === caseDomain)), [filter, caseDomain]);
+  const doc = docs.find((d) => d.page === docPage) ?? docs[0] ?? bookDocs[0];
+  const pos = docs.findIndex((d) => d.page === doc.page);
+  const shown = lightbox === null ? null : bookDocs[lightbox];
+
+  function selectPage(page: number, scroll = false) {
+    setDocPage(page);
+    if (scroll) window.requestAnimationFrame(() => document.getElementById("ri-book-doc")?.scrollIntoView({ behavior: "smooth", block: "start" }));
+  }
+  function applyFilter(key: BookFilter) {
+    setFilter(key);
+    setCaseDomain("all");
+    const list = bookDocs.filter((d) => key === "all" || d.part === key);
+    if (list.length && !list.some((d) => d.page === doc.page)) setDocPage(list[0].page);
+  }
+  function applyCaseDomain(value: "all" | CaseDomain) {
+    setCaseDomain(value);
+    const list = bookDocs.filter((d) => d.caseDomain && (value === "all" || d.caseDomain === value));
+    if (list.length && !list.some((d) => d.page === doc.page)) setDocPage(list[0].page);
+  }
+  function jumpToCase(domain: CaseDomain) {
+    setFilter("p5");
+    setCaseDomain(domain);
+    const first = bookDocs.find((d) => d.caseDomain === domain);
+    if (first) setDocPage(first.page);
+    window.requestAnimationFrame(() => document.getElementById("ri-book")?.scrollIntoView({ behavior: "smooth", block: "start" }));
+  }
+  function openLightbox(page: number) {
+    const idx = bookDocs.findIndex((d) => d.page === page);
+    if (idx >= 0) setLightbox(idx);
+  }
 
   return <div className="library-content ri-content">
     <span className="eyebrow">PART ONE · LEARN & UNDERSTAND</span>
     <h1>先把账看懂，再去算账</h1>
-    <p className="ri-lead">这里汇总了你提供的《碳资产管理》第 3 章全部 46 页教材原图、表 3-1～3-26 模板、3.1.6「2022 年 C 市」完整案例，并结合《碳配额一本通》的大白话讲解和 2025 年版指南的现行流程。教材原图与案例只作学习参考；正式编制以现行指南文本为准。</p>
+    <p className="ri-lead">这里把《碳资产管理》第 3 章 46 页教材的标题、要点、表格与公式全部整理成了网页正文，并配上《碳配额一本通》的通俗讲解和 2025 年版指南的现行流程。教材内容与案例只作学习参考；正式编制以现行指南文本为准。</p>
     <div className="ri-callout"><CircleAlert size={18} /><span>教材照片基于 2011 年《省级温室气体清单编制指南（试行）》编排；2025 年版已把工业过程由 12 类扩至 24 类、GWP 改用 AR5、林草与填埋的数据要求大幅提高。下面的「通俗讲解」和项目建立分支按 2025 年版口径组织。</span></div>
 
     <section className="ri-section" id="ri-plain">
@@ -77,40 +117,72 @@ function LearningView({ onStartProject }: { onStartProject: () => void }) {
           <h2>{chapter.title}</h2>
           <p className="ri-big-lead">{chapter.lead}</p>
           <ul className="ri-points">{chapter.points.map((point) => <li key={point}>{point}</li>)}</ul>
-          <div className="ri-page-jump"><span>对应教材原图</span>{chapter.pages.map((n) => {
-            const idx = bookPages.findIndex((p) => p.file === `IMG_${n}.jpg`);
-            return <button key={n} onClick={() => idx >= 0 && setLightbox(idx)}>P{bookPages[idx]?.page} <ZoomIn size={13} /></button>;
-          })}</div>
+          <div className="ri-page-jump"><span>对应教材页</span>{chapter.pages.map((n) => {
+            const hit = bookDocs.find((d) => d.file === `IMG_${n}.jpg`);
+            return hit ? <button key={n} onClick={() => selectPage(hit.page, true)}>P{hit.page} 正文 <ChevronRight size={13} /></button> : null;
+          })}<button onClick={() => { const first = bookDocs.find((d) => d.file === `IMG_${chapter.pages[0]}.jpg`); if (first) openLightbox(first.page); }}><ZoomIn size={13} /> 对照原图</button></div>
         </article>
       </div>
     </section>
 
     <section className="ri-section" id="ri-book">
-      <div className="section-heading"><div><span className="eyebrow">TEXTBOOK SCANS · 46 PAGES</span><h2>教材原文参考（全部附上）</h2></div><button className="primary-button small" onClick={onStartProject}><FolderPlus size={16} /> 去建项目</button></div>
-      <p>《碳资产管理》第 3 章「碳排放核算」41—86 页，共 46 张原图。点开可放大逐页看，含表 3-1～3-16 的分类/因子/模板/报告格式，以及表 3-17～3-26 的 C 市案例。</p>
-      <div className="ri-filters">
-        {([["all", "全部 46 页"], ["framework", "框架与排放源"], ["method", "方法、公式与模板"], ["case", "案例（参考）"]] as const).map(([key, label]) => <button key={key} className={filter === key ? "active" : ""} onClick={() => setFilter(key)}>{label}</button>)}
-        {filter === "case" && <select value={caseDomain} onChange={(e) => setCaseDomain(e.target.value as typeof caseDomain)} aria-label="按案例领域筛选">
-          <option value="all">全部领域</option><option value="energy">能源活动</option><option value="industry">工业活动</option><option value="agriculture">农业活动</option><option value="lulucf">土地利用与林业</option><option value="waste">废弃物领域</option>
+      <div className="section-heading"><div><span className="eyebrow">TEXTBOOK IN FULL · 46 PAGES</span><h2>教材精读 · 46 页全内容</h2></div><button className="primary-button small" onClick={onStartProject}><FolderPlus size={16} /> 去建项目</button></div>
+      <p>《碳资产管理》第 3 章「碳排放核算」41—86 页：每一页的标题、要点、表格与公式都已整理成网页正文，直接往下读即可；需要核对原页时，点每页右上角「对照原图」。</p>
+      <div className="ri-book-filters">
+        {BOOK_FILTERS.map(([key, label]) => <button key={key} className={filter === key ? "active" : ""} onClick={() => applyFilter(key)}>{label}</button>)}
+        {filter === "p5" && <select value={caseDomain} onChange={(e) => applyCaseDomain(e.target.value as "all" | CaseDomain)} aria-label="按案例领域筛选">
+          <option value="all">全部领域</option>{caseDomains.map((d) => <option key={d.key} value={d.key}>{d.name}</option>)}
         </select>}
-        <span className="ri-count">{pages.length} 页</span>
+        <span className="ri-count">{docs.length} 页</span>
       </div>
-      <div className="ri-page-grid">
-        {pages.map((page) => <button key={page.file} className="ri-page-card" onClick={() => setLightbox(page.index)}>
-          <img src={pageImage(page.file)} alt={page.title} loading="lazy" />
-          <div><span className="ri-page-no">教材 P{page.page}</span><strong>{page.title}</strong><p>{page.note}</p><span className="ri-page-tables">{page.tables?.join(" · ") || (page.section === "case" ? "案例参考" : "教材正文")}</span></div>
-        </button>)}
+      <div className="ri-book-layout">
+        <nav className="ri-book-nav" aria-label="教材 46 页目录">
+          {bookParts.map((part) => {
+            const items = docs.filter((d) => d.part === part.id);
+            if (!items.length) return null;
+            return <div className="ri-book-group" key={part.id}>
+              <div className="ri-book-group-head"><span>{part.label}</span><strong>{part.title}</strong><small>{part.range} · {part.intro}</small></div>
+              {items.map((d) => <button key={d.page} className={d.page === doc.page ? "selected" : ""} onClick={() => selectPage(d.page, true)}>
+                <em>P{d.page}</em><span>{d.title}</span>
+              </button>)}
+            </div>;
+          })}
+        </nav>
+        <article className="ri-book-doc" id="ri-book-doc">
+          <header className="ri-book-doc-head">
+            <div className="ri-book-doc-meta">
+              <span className="ri-book-page">教材 P{doc.page}</span>
+              <span className="ri-book-tag">{doc.tag}</span>
+              <span className="ri-book-sec">{doc.section === "case" ? "案例（参考）" : doc.section === "method" ? "方法 · 模板 · 公式" : "清单框架"}{doc.caseDomain ? ` · ${caseDomains.find((d) => d.key === doc.caseDomain)?.name ?? ""}` : ""}</span>
+            </div>
+            <h3>{doc.title}</h3>
+            <p className="ri-book-lead">{doc.lead}</p>
+            <div className="ri-book-doc-tools">
+              <span className="ri-book-tools-label">第 {pos + 1} / {docs.length} 页（全 46 页）</span>
+              <button className="ghost-button small" onClick={() => openLightbox(doc.page)}><ZoomIn size={14} /> 对照原图</button>
+              <div className="ri-book-turn">
+                <button className="ghost-button small" disabled={pos <= 0} onClick={() => pos > 0 && selectPage(docs[pos - 1].page, true)}><ChevronLeft size={15} /> 上一页</button>
+                <button className="ghost-button small" disabled={pos < 0 || pos >= docs.length - 1} onClick={() => pos >= 0 && pos < docs.length - 1 && selectPage(docs[pos + 1].page, true)}>下一页 <ChevronRight size={15} /></button>
+              </div>
+            </div>
+          </header>
+          <div className="ri-book-blocks">{doc.blocks.map((block, i) => <BookBlockView key={i} block={block} />)}</div>
+          <footer className="ri-book-doc-foot">
+            <button className="ghost-button small" disabled={pos <= 0} onClick={() => pos > 0 && selectPage(docs[pos - 1].page, true)}><ChevronLeft size={15} /> 上一页</button>
+            <span>教材 P{doc.page} · {doc.tag}</span>
+            <button className="ghost-button small" disabled={pos < 0 || pos >= docs.length - 1} onClick={() => pos >= 0 && pos < docs.length - 1 && selectPage(docs[pos + 1].page, true)}>下一页 <ChevronRight size={15} /></button>
+          </footer>
+        </article>
       </div>
     </section>
 
     <section className="ri-section" id="ri-case">
       <div className="section-heading"><div><span className="eyebrow">CASE REFERENCE · 2022 C CITY</span><h2>案例参考：2022 年 C 市温室气体清单</h2></div><p>教材 3.1.6，表 3-17～3-26</p></div>
-      <div className="ri-case-note"><FileText size={18} /><p>案例按五大领域分成五段，每段都是「一张排放清单结果表 + 一张清单计算过程表」：结果表列 CO₂ / CH₄ / N₂O / CO₂e / 综合不确定性，计算过程表列活动水平、排放因子、参数与数据来源。下方按领域直接跳到对应原图，案例数据与口径以教材原文为准，此处不转录数字，避免与现行指南口径混淆。</p></div>
+      <div className="ri-case-note"><FileText size={18} /><p>案例按五大领域分成五段，每段都是「一张排放清单结果表 + 一张清单计算过程表」：结果表列 CH₄ / N₂O / CO₂ / CO₂e / 综合不确定性，计算过程表列活动水平、排放因子、参数与数据来源。点卡片直接进入对应领域第一页正文。</p></div>
       <div className="ri-case-grid">
-        {([["energy", "能源活动", "表 3-17 / 3-18", "67—72 页"], ["industry", "工业活动", "表 3-19 / 3-20", "73—74 页"], ["agriculture", "农业活动", "表 3-21 / 3-22", "75—78 页"], ["lulucf", "土地利用与林业", "表 3-23 / 3-24", "79—82 页"], ["waste", "废弃物领域", "表 3-25 / 3-26", "83—86 页"]] as const).map(([key, name, tables, range]) => {
-          const first = bookPages.findIndex((p) => p.caseDomain === key);
-          return <button key={key} className="ri-case-card" onClick={() => { setFilter("case"); setCaseDomain(key); setLightbox(first); }}><span className="eyebrow">{tables}</span><strong>{name}</strong><p>{range} · {bookPages.filter((p) => p.caseDomain === key).length} 页原图</p><span>从第一页看起 <ChevronRight size={15} /></span></button>;
-        })}
+        {caseDomains.map((d) => <button key={d.key} className="ri-case-card" onClick={() => jumpToCase(d.key)}>
+          <span className="eyebrow">{d.tables}</span><strong>{d.name}</strong><p>{d.range} · {d.summary}</p><span>看该领域正文 <ChevronRight size={15} /></span>
+        </button>)}
       </div>
     </section>
 
@@ -122,12 +194,43 @@ function LearningView({ onStartProject }: { onStartProject: () => void }) {
 
     {shown && <div className="ri-lightbox" onMouseDown={() => setLightbox(null)} role="dialog" aria-modal="true" aria-label={shown.title}>
       <div className="ri-lightbox-inner" onMouseDown={(e) => e.stopPropagation()}>
-        <div className="ri-lightbox-head"><div><span className="eyebrow">教材 P{shown.page} · {shown.section === "case" ? "案例（参考）" : shown.section === "method" ? "方法 / 模板" : "框架"}</span><strong>{shown.title}</strong><p>{shown.note}</p></div><button className="ghost-button small" onClick={() => setLightbox(null)}><X size={16} /> 关闭</button></div>
+        <div className="ri-lightbox-head"><div><span className="eyebrow">原图对照 · 教材 P{shown.page} · {shown.tag}</span><strong>{shown.title}</strong><p>{shown.lead}</p></div><button className="ghost-button small" onClick={() => setLightbox(null)}><X size={16} /> 关闭</button></div>
         <img src={pageImage(shown.file)} alt={shown.title} />
-        <div className="ri-lightbox-foot"><button className="ghost-button small" disabled={lightbox === 0} onClick={() => setLightbox((v) => (v ?? 1) - 1)}><ChevronLeft size={16} /> 上一页</button><span>{lightbox! + 1} / {bookPages.length} · IMG_{6230 + lightbox!}</span><button className="ghost-button small" disabled={lightbox === bookPages.length - 1} onClick={() => setLightbox((v) => (v ?? 0) + 1)}>下一页 <ChevronRight size={16} /></button></div>
+        <div className="ri-lightbox-foot"><button className="ghost-button small" disabled={lightbox === 0} onClick={() => setLightbox((v) => (v ?? 1) - 1)}><ChevronLeft size={16} /> 上一页</button><span>{lightbox! + 1} / {bookDocs.length} · 教材 P{bookDocs[lightbox!]?.page} · 正文见同页内容</span><button className="ghost-button small" disabled={lightbox === bookDocs.length - 1} onClick={() => setLightbox((v) => (v ?? 0) + 1)}>下一页 <ChevronRight size={16} /></button></div>
       </div>
     </div>}
   </div>;
+}
+
+function BookBlockView({ block }: { block: BookBlock }) {
+  switch (block.kind) {
+    case "para":
+      return <p className="ri-b-para">{block.text}</p>;
+    case "points":
+      return <div className="ri-b-points">
+        {block.title && <h4>{block.title}</h4>}
+        <ul>{block.items.map((item) => <li key={item}>{item}</li>)}</ul>
+      </div>;
+    case "table":
+      return <div className="ri-b-table">
+        {block.title && <div className="ri-b-table-title">{block.title}</div>}
+        <div className="ri-table-wrap"><table className="ri-table ri-book-table">
+          <thead><tr>{block.headers.map((h) => <th key={h}>{h}</th>)}</tr></thead>
+          <tbody>{block.rows.map((row, i) => <tr key={i}>{row.map((cell, j) => <td key={j}>{cell}</td>)}</tr>)}</tbody>
+        </table></div>
+        {block.note && <p className="ri-b-note">{block.note}</p>}
+      </div>;
+    case "formula":
+      return <div className="ri-b-formula">
+        {block.title && <h4>{block.title}</h4>}
+        {block.lines.map((line) => <code key={line}>{line}</code>)}
+        {block.note && <p className="ri-b-note">{block.note}</p>}
+      </div>;
+    case "callout":
+      return <div className="ri-b-callout"><CircleAlert size={16} /><span>{block.text}</span></div>;
+    default:
+      return null;
+  }
 }
 
 /* ---------------------------------- ② 项目建立 ---------------------------------- */
