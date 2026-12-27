@@ -686,3 +686,57 @@ button:disabled { cursor: not-allowed; opacity: .5; }
   .ri-page-grid, .ri-case-grid, .ri-source-list, .ri-kpi-grid, .ri-check-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .ri-meta-grid { grid-template-columns: 1fr; }
 }
+
+/* ---------- 区域清单 · 教材精读（46 页正文） ---------- */
+.ri-book-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 18px 0; }
+.ri-book-filters button { padding: 8px 14px; border: 1px solid #d8e5de; border-radius: 999px; background: #fff; color: #567068; font-size: 12px; }
+.ri-book-filters button.active { background: #174f46; border-color: #174f46; color: #fff; font-weight: 700; }
+.ri-book-filters select { padding: 8px 12px; border: 1px solid #d8e5de; border-radius: 9px; background: #fff; color: #3b564d; font-size: 12px; }
+.ri-book-layout { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 18px; align-items: start; }
+.ri-book-nav { position: sticky; top: 16px; max-height: calc(100vh - 40px); overflow: auto; padding: 10px; border: 1px solid #dbe8e0; border-radius: 16px; background: #f7fbf9; }
+.ri-book-group + .ri-book-group { margin-top: 12px; padding-top: 12px; border-top: 1px dashed #d7e5dd; }
+.ri-book-group-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; padding: 4px 8px 7px; text-align: left; }
+.ri-book-group-head span { font-size: 10px; font-weight: 800; color: #176b5b; letter-spacing: .5px; }
+.ri-book-group-head strong { font-size: 12px; color: #1e3d34; }
+.ri-book-group-head small { width: 100%; font-size: 10px; color: #8a9c96; line-height: 1.5; }
+.ri-book-nav button { display: flex; align-items: flex-start; gap: 8px; width: 100%; padding: 7px 8px; border: 1px solid transparent; border-radius: 9px; background: transparent; text-align: left; font-size: 11px; line-height: 1.55; color: #4d615b; }
+.ri-book-nav button em { flex: none; width: 32px; font-style: normal; font-weight: 800; color: #8ba79b; font-size: 10px; padding-top: 1px; }
+.ri-book-nav button:hover { background: #fff; }
+.ri-book-nav button.selected { background: #fff; border-color: #cfe2d7; color: #164c3d; font-weight: 700; box-shadow: 0 4px 14px #294f400e; }
+.ri-book-nav button.selected em { color: #176b5b; }
+.ri-book-doc { padding: 24px 28px 20px; border: 1px solid #dde8e2; border-radius: 16px; background: #fff; box-shadow: 0 8px 26px #294f400f; scroll-margin-top: 16px; }
+.ri-book-doc-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.ri-book-page { padding: 3px 9px; border-radius: 7px; background: #174f46; color: #fff; font-size: 11px; font-weight: 800; }
+.ri-book-tag { padding: 3px 9px; border-radius: 7px; background: #eef6f1; color: #176b5b; font-size: 11px; font-weight: 700; }
+.ri-book-sec { font-size: 11px; color: #8a9c96; }
+.ri-book-doc h3 { margin: 12px 0 8px; font-size: 21px; line-height: 1.4; color: #194c3d; }
+.ri-book-lead { margin: 0 0 14px; font-size: 13px; line-height: 1.85; color: #176b5b; font-weight: 700; max-width: none; }
+.ri-book-doc-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-bottom: 14px; border-bottom: 1px dashed #d9e6df; }
+.ri-book-tools-label { font-size: 11px; color: #8a9c96; }
+.ri-book-turn { display: flex; gap: 6px; margin-left: auto; }
+.ri-book-doc-tools button:disabled, .ri-book-doc-foot button:disabled { opacity: .4; }
+.ri-book-blocks { display: grid; gap: 16px; padding: 18px 0 4px; }
+.ri-b-para { margin: 0; font-size: 13px; line-height: 1.9; color: #42574f; }
+.ri-b-points h4, .ri-b-formula h4, .ri-b-table-title { margin: 0 0 8px; font-size: 12px; color: #1e3d34; font-weight: 800; }
+.ri-b-points ul { margin: 0; padding-left: 19px; color: #42574f; font-size: 13px; line-height: 1.9; }
+.ri-b-points li { margin-bottom: 4px; }
+.ri-b-points li::marker { color: #88b39f; }
+.ri-book-table { min-width: 0; }
+.ri-book-table th { white-space: nowrap; }
+.ri-book-table td { white-space: normal; vertical-align: top; line-height: 1.65; font-size: 11px; }
+.ri-book-table tr:first-child td { font-weight: 600; color: #1e3d34; }
+.ri-b-note { margin: 8px 0 0; font-size: 11px; color: #7c8d87; line-height: 1.7; }
+.ri-b-formula { padding: 14px 16px; border: 1px solid #dfeae4; border-radius: 12px; background: #f7fbf9; }
+.ri-b-formula code { display: block; padding: 7px 10px; margin-top: 6px; border: 1px solid #e3ece7; border-radius: 8px; background: #fff; color: #1e4f42; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; line-height: 1.65; white-space: pre-wrap; word-break: break-word; }
+.ri-b-callout { display: flex; gap: 9px; align-items: flex-start; padding: 12px 14px; border: 1px solid #ecdfb7; border-radius: 10px; background: #fbf5e3; color: #6d5a20; font-size: 12px; line-height: 1.75; }
+.ri-b-callout svg { flex: none; margin-top: 2px; }
+.ri-book-doc-foot { display: flex; align-items: center; justify-content: space-between; margin-top: 16px; padding-top: 14px; border-top: 1px dashed #d9e6df; font-size: 12px; color: #7c8d87; }
+.ri-case-card p { line-height: 1.65; }
+@media (max-width: 980px) {
+  .ri-book-layout { grid-template-columns: 1fr; }
+  .ri-book-nav { position: static; max-height: 300px; }
+}
+@media (max-width: 680px) {
+  .ri-book-doc { padding: 18px 16px 16px; }
+  .ri-book-doc h3 { font-size: 18px; }
+}
