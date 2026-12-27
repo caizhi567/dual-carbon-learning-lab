@@ -31,6 +31,7 @@ import { MethodologyBoard } from "./methodology-board";
 import { EnterpriseReportWorkspace } from "./enterprise-report-workspace";
 import { EnterpriseReportDocument } from "./enterprise-report-document";
 import { BusinessGuidance } from "./business-guidance";
+import { PracticeModuleBoard } from "./practice-module-board";
 import { AccountingGuidance } from "./accounting-guidance";
 import { RegionalInventoryBoard } from "./regional-inventory-board";
 import { enterpriseFormalProblems } from "@/src/enterprise/template";
@@ -47,9 +48,7 @@ const kindMeta: Record<ProjectKind, { label: string; short: string; tone: string
 };
 const specialtyModules: Array<{ kind: PracticeKind; icon: typeof Leaf; tone: string }> = [
   { kind: "energy", icon: Gauge, tone: "teal" },
-  { kind: "park", icon: Home, tone: "green" },
   { kind: "assets", icon: Database, tone: "blue" },
-  { kind: "cbam", icon: FileBarChart, tone: "blue" },
   { kind: "epd", icon: FileText, tone: "teal" },
 ];
 
@@ -123,8 +122,10 @@ function Dashboard({ initialExpandedDomain, onOpenLearning, onOpenCourse, onOpen
   const [creating, setCreating] = useState<ProjectKind | null>(null);
   const [name, setName] = useState("");
   const [legacyProjects] = useState<PracticeProject[]>(() => {
-    try { return parseProjects(window.localStorage.getItem(PROJECT_STORAGE_KEY)); }
-    catch { return []; }
+    try {
+      // 零碳园区、CBAM 已迁入五大业务界面（02 / 04）的工作台，这里只列其余专项项目
+      return parseProjects(window.localStorage.getItem(PROJECT_STORAGE_KEY)).filter((item) => item.kind !== "park" && item.kind !== "cbam");
+    } catch { return []; }
   });
   const [expandedDomains, setExpandedDomains] = useState(() => Array.from({ length: 5 }, (_, index) => index === initialExpandedDomain));
   useEffect(() => { if (initialExpandedDomain !== null) document.getElementById(initialExpandedDomain === 0 ? "enterprise-carbon-section" : "regional-section")?.scrollIntoView({ block: "start" }); }, [initialExpandedDomain]);
@@ -197,8 +198,12 @@ function Dashboard({ initialExpandedDomain, onOpenLearning, onOpenCourse, onOpen
     },
     {
       title: "02 CBAM 欧盟",
-      note: "出口产品范围、嵌入排放数据与申报资料",
-      body: <BusinessGuidance mode="cbam" />,
+      note: "出口产品范围、嵌入排放测算与申报资料",
+      body: <div className="domain-module">
+        <PracticeModuleBoard kind="cbam" />
+        <h4 className="domain-subheading">准备工作步骤与依据</h4>
+        <BusinessGuidance mode="cbam" />
+      </div>,
     },
     {
       title: "03 ESG 信息披露",
@@ -214,8 +219,12 @@ function Dashboard({ initialExpandedDomain, onOpenLearning, onOpenCourse, onOpen
     },
     {
       title: "04 零碳园区",
-      note: "园区边界、能源与排放清单、措施和进展",
-      body: <BusinessGuidance mode="park" />,
+      note: "园区边界、能源与排放基线、减排方案测算",
+      body: <div className="domain-module">
+        <PracticeModuleBoard kind="park" />
+        <h4 className="domain-subheading">准备工作步骤与依据</h4>
+        <BusinessGuidance mode="park" />
+      </div>,
     },
     {
       id: "regional-section",
@@ -252,7 +261,7 @@ function Dashboard({ initialExpandedDomain, onOpenLearning, onOpenCourse, onOpen
       </section>)}
     </div></section>
     <section className="dashboard-section"><div className="section-heading"><div><span className="eyebrow">UNIVERSITY COURSE</span><h2>第二至第七章实训</h2></div><a href="/learn#mooc-course" target="_top">查看学习中心 →</a></div><div className="course-track-grid">{courseChapters.map((chapter) => <button type="button" key={chapter.number} onClick={() => onOpenCourse(chapter.number)}><span>第 {chapter.number} 章</span><strong>{chapter.title}</strong><small>{chapter.topics.length} 个练习 · {chapter.outcome}</small><ChevronRight size={17} /></button>)}</div></section>
-    <section id="specialty-projects" className="dashboard-section specialty-section"><div className="section-heading"><div><span className="eyebrow">SPECIALTY PROJECTS</span><h2>专项项目</h2></div><p>能源管理、零碳园区、碳资产、CBAM 与 EPD</p></div><div className="kind-grid">
+    <section id="specialty-projects" className="dashboard-section specialty-section"><div className="section-heading"><div><span className="eyebrow">SPECIALTY PROJECTS</span><h2>专项项目</h2></div><p>能源与能碳管理、碳资产、EPD（零碳园区、CBAM 已迁入上方 04 / 02）</p></div><div className="kind-grid">
       {specialtyModules.map(({ kind, icon: Icon, tone }) => <a className={`kind-card ${tone}`} key={kind} href={`/practice?module=${kind}&new=1`} target="_top"><span className="kind-icon"><Icon /></span><strong>{moduleNames[kind]}</strong><p>{moduleDescriptions[kind]}</p><span>新建专项项目 <ChevronRight size={16} /></span></a>)}
     </div></section>
     {legacyProjects.length > 0 && <section className="dashboard-section"><div className="section-heading"><div><span className="eyebrow">SAVED PROJECTS</span><h2>原实践项目</h2></div><span className="local-badge"><ShieldCheck size={14} /> 浏览器本地保存 · {legacyProjects.length} 个</span></div><div className="project-list">
