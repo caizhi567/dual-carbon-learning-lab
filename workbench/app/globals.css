@@ -805,3 +805,63 @@ button:disabled { cursor: not-allowed; opacity: .5; }
   .pm-grid, .pm-meta, .pm-metrics { grid-template-columns: 1fr; }
   .pm-board { padding: 14px; }
 }
+
+/* ---------- 项目情况：左侧五大业务目录 + 右侧统一项目清单 ---------- */
+.dot.blue { background: #72a9ca; }
+.dot.green { background: #7bb37d; }
+.po-layout { display: grid; grid-template-columns: 296px minmax(0, 1fr); gap: 18px; align-items: start; }
+.po-tree { position: sticky; top: 16px; padding: 14px; border: 1px solid #dbe8e1; border-radius: 18px; background: #fff; box-shadow: 0 7px 22px #294f400d; }
+.po-tree-head { display: flex; align-items: center; gap: 7px; padding: 2px 6px 10px; color: #1e4c3d; font-size: 11px; font-weight: 800; letter-spacing: .6px; }
+.po-tree-head svg { color: #176b5b; }
+.po-tree-head small { margin-left: auto; color: #7f938b; font-size: 10px; font-weight: 600; letter-spacing: 0; }
+.po-folder { width: 100%; display: flex; align-items: center; gap: 10px; padding: 10px 11px; border: 1px solid transparent; border-radius: 11px; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; transition: .15s; }
+.po-folder + .po-folder { margin-top: 3px; }
+.po-folder:hover { background: #f2f8f5; }
+.po-folder.active { border-color: #cfe4d8; background: #eef7f2; box-shadow: inset 3px 0 0 #176b5b; }
+.po-folder-all { margin-bottom: 6px; border-color: #e3ede7; background: #f8fbf9; }
+.po-folder-all.active { border-color: #cfe4d8; background: #eef7f2; }
+.po-folder-icon { width: 32px; height: 32px; border-radius: 9px; display: grid; place-content: center; background: #e7f2ee; color: #176b5b; flex: none; }
+.po-folder-icon.blue { background: #e8f0f8; color: #2f6f9f; }
+.po-folder-icon.green { background: #edf5e8; color: #3f7a3a; }
+.po-folder-text { display: grid; gap: 2px; min-width: 0; flex: 1; }
+.po-folder-text strong { color: #1d4235; font-size: 12.5px; line-height: 1.35; }
+.po-folder-text small { color: #7c8f87; font-size: 10px; line-height: 1.45; }
+.po-folder em { min-width: 22px; padding: 2px 7px; border-radius: 999px; background: #eef3f0; color: #5c766b; font-size: 10px; font-style: normal; font-weight: 800; text-align: center; flex: none; }
+.po-folder.active em { background: #176b5b; color: #fff; }
+.po-folder.empty .po-folder-text strong { color: #6f867c; }
+.po-branch { height: 8px; margin-left: 27px; border-left: 2px dotted #cfe0d6; }
+.po-tree-foot { margin: 10px 0 0; padding: 10px 4px 0; border-top: 1px dashed #dbe7e1; color: #83968e; font-size: 10px; line-height: 1.65; }
+.po-main { min-width: 0; padding: 18px 20px 20px; border: 1px solid #dbe8e1; border-radius: 18px; background: #fff; box-shadow: 0 7px 22px #294f400d; }
+.po-main-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 10px; margin-bottom: 14px; padding-bottom: 12px; border-bottom: 1px dashed #dbe7e1; }
+.po-main-head .eyebrow { margin-bottom: 6px; }
+.po-main-head h3 { margin: 0 0 5px; color: #194f42; font-size: 18px; }
+.po-main-head p { margin: 0; color: #75877f; font-size: 12px; line-height: 1.6; }
+.po-count { display: inline-flex; align-items: center; gap: 5px; padding: 6px 10px; border-radius: 999px; background: #edf5f1; color: #426c5d; font-size: 11px; font-weight: 800; white-space: nowrap; }
+.po-list { display: grid; gap: 8px; }
+.po-item { display: flex; align-items: center; gap: 13px; min-height: 76px; padding: 12px 14px; border: 1px solid #e1e9e5; border-radius: 13px; background: #fff; cursor: pointer; transition: .15s; }
+.po-item:hover, .po-item:focus-visible { outline: none; border-color: #a9c8bc; box-shadow: 0 6px 18px #1f504517; transform: translateY(-1px); }
+.po-item .project-main { gap: 4px; }
+.po-item .project-main strong { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; color: #1c3f34; font-size: 14px; }
+.po-item .project-main > span { color: #6e8179; font-size: 11px; line-height: 1.5; }
+.po-item > svg:last-child { color: #9ab0a8; flex: none; }
+.po-item .project-icon.blue { background: #e9f1f7; color: #2f6f9f; }
+.po-item .project-icon.green { background: #edf4e8; color: #4b7a3f; }
+.po-biz-tag { display: inline-flex; align-items: center; padding: 4px 8px; border-radius: 999px; background: #edf5f1; color: #1d6a58; font-size: 10px; font-weight: 800; white-space: nowrap; flex: none; }
+.po-biz-tag.blue { background: #edf3fa; color: #2f6f9f; }
+.po-biz-tag.green { background: #eef5ea; color: #3c7a46; }
+.po-item .icon-button.danger { flex: none; }
+.po-empty { display: grid; justify-items: center; gap: 7px; padding: 38px 18px; border: 1px dashed #cfe0d7; border-radius: 14px; background: #f8fbf9; text-align: center; }
+.po-empty > svg { color: #8fb2a4; }
+.po-empty strong { color: #1d4c3e; font-size: 15px; }
+.po-empty p { margin: 0; max-width: 430px; color: #778b83; font-size: 12px; line-height: 1.7; }
+.po-empty button { margin-top: 4px; }
+@media (max-width: 960px) {
+  .po-layout { grid-template-columns: 1fr; }
+  .po-tree { position: static; }
+}
+@media (max-width: 600px) {
+  .po-main { padding: 14px; }
+  .po-item { flex-wrap: wrap; gap: 9px; }
+  .po-biz-tag { order: 3; margin-left: 53px; }
+  .po-count { display: none; }
+}

@@ -59,14 +59,16 @@ test("server renders the embedded professional workbench", async () => {
   const root = new URL("../", import.meta.url);
   await access(new URL("public/workbench-app/index.html", root));
   const workbenchSource = await readFile(new URL("workbench/src/components/studio-app.tsx", root), "utf8");
-  for (const kind of ["energy", "assets", "epd"]) {
-    assert.match(workbenchSource, new RegExp(`kind: "${kind}"`));
-  }
-  // 零碳园区、CBAM 已从「专项项目」迁入五大业务界面 04 / 02，以工作台组件承接
+  // 零碳园区、CBAM 由五大业务界面 04 / 02 的工作台承接
   for (const kind of ["park", "cbam"]) {
     assert.match(workbenchSource, new RegExp(`PracticeModuleBoard kind="${kind}"`));
   }
-  assert.match(workbenchSource, /原实践项目/);
+  // 底部统一为「项目情况」：左侧五大业务目录 + 右侧统一项目清单
+  const overviewSource = await readFile(new URL("workbench/src/components/project-overview.tsx", root), "utf8");
+  assert.match(workbenchSource, /<ProjectOverview items=\{overviewItems\} onGoDomain=\{goToDomain\} \/>/);
+  assert.match(overviewSource, /id="project-overview"/);
+  assert.match(overviewSource, /export function ProjectOverview/);
+  assert.doesNotMatch(workbenchSource, /原实践项目|专项项目|最近项目/);
   const template = await stat(new URL("public/templates/造林碳汇CCER_计算及数据录入模板.xlsx", root));
   assert.ok(template.size > 40_000);
 });

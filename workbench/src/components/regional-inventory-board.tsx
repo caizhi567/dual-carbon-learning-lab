@@ -33,8 +33,9 @@ function defaultUncertainty(): DefaultU[] {
   ];
 }
 
-export function RegionalInventoryBoard({ initialTab = "learn", onBack, onHome }: { initialTab?: Tab; onBack: () => void; onHome: () => void }) {
+export function RegionalInventoryBoard({ initialTab = "learn", initialProjectId = null, onBack, onHome }: { initialTab?: Tab; initialProjectId?: string | null; onBack: () => void; onHome: () => void }) {
   const [tab, setTab] = useState<Tab>(initialTab);
+  const [projectId, setProjectId] = useState<string | null>(initialProjectId);
   return <main className="library-shell ri-shell">
     <header className="dashboard-header">
       <div className="ri-brand"><span className="brand-mark"><MapPinned size={21} /></span><div><strong>区域级别温室气体清单</strong><small>学习理解 · 项目建立</small></div></div>
@@ -44,7 +45,7 @@ export function RegionalInventoryBoard({ initialTab = "learn", onBack, onHome }:
       <button role="tab" aria-selected={tab === "learn"} className={tab === "learn" ? "active" : ""} onClick={() => setTab("learn")}><BookOpen size={17} /> ① 学习理解 <small>教材精读 · 通俗讲解 · 案例参考</small></button>
       <button role="tab" aria-selected={tab === "project"} className={tab === "project" ? "active" : ""} onClick={() => setTab("project")}><Table2 size={17} /> ② 项目建立 <small>填数即出结果 · 导出 Excel</small></button>
     </div>
-    {tab === "learn" ? <LearningView onStartProject={() => setTab("project")} /> : <ProjectView />}
+    {tab === "learn" ? <LearningView onStartProject={() => setTab("project")} /> : <ProjectView initialProjectId={projectId} onProjectFocusConsumed={() => setProjectId(null)} />}
   </main>;
 }
 
@@ -235,7 +236,7 @@ function BookBlockView({ block }: { block: BookBlock }) {
 
 /* ---------------------------------- ② 项目建立 ---------------------------------- */
 
-function ProjectView() {
+function ProjectView({ initialProjectId = null, onProjectFocusConsumed }: { initialProjectId?: string | null; onProjectFocusConsumed?: () => void }) {
   const [projects, setProjects] = useState<RegionalProject[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [view, setView] = useState<"form" | "result">("form");
@@ -247,12 +248,13 @@ function ProjectView() {
   useEffect(() => {
     const stored = loadProjects();
     setProjects(stored);
-    setActiveId(stored[0]?.id ?? null);
+    setActiveId(stored.some((p) => p.id === initialProjectId) ? initialProjectId : stored[0]?.id ?? null);
+    onProjectFocusConsumed?.();
     try {
       const raw = JSON.parse(localStorage.getItem(UNCERTAINTY_KEY) || "null");
       if (Array.isArray(raw)) setUncertainty(raw.filter((u) => u && typeof u.id === "string"));
     } catch { /* 忽略 */ }
-  }, []);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const active = projects.find((p) => p.id === activeId) ?? null;
   const result = useMemo(() => active ? calculateInventory(active, uncertainty) : null, [active, uncertainty]);

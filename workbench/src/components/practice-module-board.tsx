@@ -64,21 +64,29 @@ function exampleOf(project: PracticeProject): PracticeProject {
   };
 }
 
-export function PracticeModuleBoard({ kind }: { kind: PracticeModuleKind }) {
+export function PracticeModuleBoard({ kind, initialProjectId, focusKey = 0, reloadKey = 0, onProjectsChange }: {
+  kind: PracticeModuleKind;
+  initialProjectId?: string | null;
+  focusKey?: number;
+  reloadKey?: number;
+  onProjectsChange?: () => void;
+}) {
   const [projects, setProjects] = useState<PracticeProject[]>([]);
   const [selectedId, setSelectedId] = useState("");
   const [ready, setReady] = useState(false);
   const [message, setMessage] = useState("");
   const excelInput = useRef<HTMLInputElement>(null);
   const jsonInput = useRef<HTMLInputElement>(null);
+  const firstPersist = useRef(true);
 
+  // 从「项目情况」点进来时直接选中对应项目；外部删除或切换焦点时重新读取本地库
   useEffect(() => {
     const all = parseProjects(window.localStorage.getItem(PROJECT_STORAGE_KEY));
     const mine = all.filter((item) => item.kind === kind);
     setProjects(mine);
-    setSelectedId(mine[0]?.id ?? "");
+    setSelectedId(mine.some((item) => item.id === initialProjectId) ? initialProjectId! : mine[0]?.id ?? "");
     setReady(true);
-  }, [kind]);
+  }, [kind, initialProjectId, focusKey, reloadKey]);
 
   // 与 /practice 共用同一个本地库：只替换当前 kind 的项目，其他类型原样保留
   useEffect(() => {
@@ -88,6 +96,8 @@ export function PracticeModuleBoard({ kind }: { kind: PracticeModuleKind }) {
       const others = all.filter((item) => item.kind !== kind);
       window.localStorage.setItem(PROJECT_STORAGE_KEY, JSON.stringify([...projects, ...others]));
     } catch { /* 存储不可用时仍可导出备份 */ }
+    if (firstPersist.current) { firstPersist.current = false; return; }
+    onProjectsChange?.();
   }, [projects, ready, kind]);
 
   const active = projects.find((item) => item.id === selectedId) ?? null;

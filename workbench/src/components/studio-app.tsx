@@ -36,9 +36,11 @@ import { AccountingGuidance } from "./accounting-guidance";
 import { RegionalInventoryBoard } from "./regional-inventory-board";
 import { enterpriseFormalProblems } from "@/src/enterprise/template";
 import { isMethodologyRequestCurrent, methodologyPrompt, useMethodologyAnalysis } from "@/src/methodology/guide";
-import { moduleDescriptions, moduleNames, parseProjects, PROJECT_STORAGE_KEY, type PracticeProject, type ProjectKind as PracticeKind } from "../../../lib/practice";
+import { moduleNames, parseProjects, PROJECT_STORAGE_KEY, type PracticeProject } from "../../../lib/practice";
 import { courseChapters } from "../../../lib/mooc-course";
 import { CoursePracticeBoard } from "./course-practice-board";
+import { loadProjects, saveProjects, type RegionalProject } from "@/src/regional/model";
+import { ProjectOverview, overviewBusinesses, type OverviewItem } from "./project-overview";
 
 const kindMeta: Record<ProjectKind, { label: string; short: string; tone: string; icon: typeof Leaf }> = {
   emission: { label: "组织碳排放核算", short: "组织核算", tone: "teal", icon: Gauge },
@@ -46,12 +48,6 @@ const kindMeta: Record<ProjectKind, { label: string; short: string; tone: string
   forestry: { label: "林业碳汇", short: "林业碳汇", tone: "green", icon: Trees },
   disclosure: { label: "碳信息披露 / ESG", short: "ESG 披露", tone: "blue", icon: FileText },
 };
-const specialtyModules: Array<{ kind: PracticeKind; icon: typeof Leaf; tone: string }> = [
-  { kind: "energy", icon: Gauge, tone: "teal" },
-  { kind: "assets", icon: Database, tone: "blue" },
-  { kind: "epd", icon: FileText, tone: "teal" },
-];
-
 const stepList = [
   ["项目概况", Home], ["边界设定", ShieldCheck], ["数据录入", Database], ["参数与因子", Settings2],
   ["核算结果", Gauge], ["结果分析", BookOpen], ["图表中心", BarChart3], ["情景分析", LineChartIcon],
@@ -64,6 +60,12 @@ const forestryStepList = [
 const disclosureStepList = [["基本信息", Home], ["披露内容", FileText], ["证据与关联", Database], ["草稿导出", Download]] as const;
 const colors = ["#176b5b", "#5fae9b", "#d5a73b", "#2f6f9f", "#8a6d9e", "#d46d5d"];
 const fmt = (value: number, digits = 2) => new Intl.NumberFormat("zh-CN", { maximumFractionDigits: digits, minimumFractionDigits: digits }).format(value);
+const shortTime = (iso?: string) => {
+  if (!iso) return "";
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return iso.slice(0, 10);
+  return date.toLocaleString("zh-CN", { month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false });
+};
 const workbenchPath = "/workbench-app/index.html";
 
 function syncParentCourse(number: number | null) {
@@ -80,6 +82,7 @@ export function StudioApp() {
   const store = useProjectStore();
   const [learningMode, setLearningMode] = useState<"regional" | "organization">("regional");
   const [regionalTab, setRegionalTab] = useState<"learn" | "project">("learn");
+  const [regionalProjectId, setRegionalProjectId] = useState<string | null>(null);
   const [courseChapterNumber, setCourseChapterNumber] = useState<number | null>(null);
   const [returnDomain, setReturnDomain] = useState<number | null>(null);
   useEffect(() => {
@@ -87,13 +90,22 @@ export function StudioApp() {
     const params = new URLSearchParams(window.location.search);
     const requestedMode = params.get("learn");
     const requestedRegional = params.get("regional");
-    if (requestedRegional === "learn" || requestedRegional === "project") { setRegionalTab(requestedRegional); store.setScreen("regional"); }
+    if (requestedRegional === "learn" || requestedRegional === "project") {
+      const requestedProject = params.get("project");
+      setRegionalTab(requestedRegional);
+      setRegionalProjectId(requestedProject || null);
+      store.setScreen("regional");
+    }
     let requestedChapter = params.get("course");
     try { if (!requestedChapter && window.parent !== window) requestedChapter = new URLSearchParams(window.parent.location.search).get("course"); } catch { /* Standalone embedding may be cross-origin. */ }
     if (courseChapters.some((chapter) => chapter.number === Number(requestedChapter))) setCourseChapterNumber(Number(requestedChapter));
     if (requestedMode === "regional" || requestedMode === "organization") { setLearningMode(requestedMode); store.setScreen("accounting"); }
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => registerWebMcpTools(), []);
+  // 从首页「项目情况」点项目进入全屏工作台时回到顶部，避免沿用列表处的滚动位置
+  useEffect(() => {
+    if (store.screen !== "dashboard") window.scrollTo(0, 0);
+  }, [store.screen]);
   if (!store.initialized) return <div className="app-loading"><Leaf /> 正在载入本地项目库…</div>;
   if (courseChapterNumber !== null) return <CoursePracticeBoard chapterNumber={courseChapterNumber} onBack={() => { setCourseChapterNumber(null); syncParentCourse(null); window.history.replaceState(null, "", workbenchPath); store.setScreen("dashboard"); }} onOpenTool={() => {
     const chapter = courseChapterNumber;
@@ -107,30 +119,40 @@ export function StudioApp() {
   if (store.screen === "diagnosis") return <DiagnosisBoard onBack={() => store.setScreen("dashboard")} />;
   if (store.screen === "methodology") return <MethodologyBoard onBack={() => store.setScreen("dashboard")} />;
   if (store.screen === "accounting") return <AccountingGuidance mode={learningMode} onBack={() => { setReturnDomain(0); window.history.replaceState(null, "", `${workbenchPath}#enterprise-carbon-section`); store.setScreen("dashboard"); }} onHome={() => { setReturnDomain(null); window.history.replaceState(null, "", workbenchPath); store.setScreen("dashboard"); }} />;
-  if (store.screen === "regional") return <RegionalInventoryBoard initialTab={regionalTab} onBack={() => { setReturnDomain(0); window.history.replaceState(null, "", `${workbenchPath}#enterprise-carbon-section`); store.setScreen("dashboard"); }} onHome={() => { setReturnDomain(null); window.history.replaceState(null, "", workbenchPath); store.setScreen("dashboard"); }} />;
+  if (store.screen === "regional") return <RegionalInventoryBoard initialTab={regionalTab} initialProjectId={regionalProjectId} onBack={() => { setReturnDomain(4); window.history.replaceState(null, "", `${workbenchPath}#regional-section`); store.setScreen("dashboard"); }} onHome={() => { setRegionalProjectId(null); setReturnDomain(null); window.history.replaceState(null, "", workbenchPath); store.setScreen("dashboard"); }} />;
   if (store.screen === "factors" || store.screen === "species") return <LibraryPage type={store.screen} />;
   if (store.screen === "workspace" && store.current) return <Workspace />;
-  return <Dashboard initialExpandedDomain={returnDomain} onOpenLearning={(mode) => { setLearningMode(mode); window.history.replaceState(null, "", `${workbenchPath}?learn=${mode}`); store.setScreen("accounting"); }} onOpenCourse={(number) => { setCourseChapterNumber(number); syncParentCourse(number); window.history.replaceState(null, "", `${workbenchPath}?course=${number}`); }} onOpenRegional={(tab) => { setRegionalTab(tab); window.history.replaceState(null, "", `${workbenchPath}?regional=${tab}`); store.setScreen("regional"); }} />;
+  return <Dashboard initialExpandedDomain={returnDomain} onOpenLearning={(mode) => { setLearningMode(mode); window.history.replaceState(null, "", `${workbenchPath}?learn=${mode}`); store.setScreen("accounting"); }} onOpenCourse={(number) => { setCourseChapterNumber(number); syncParentCourse(number); window.history.replaceState(null, "", `${workbenchPath}?course=${number}`); }} onOpenRegional={(tab, projectId) => { setRegionalTab(tab); setRegionalProjectId(projectId ?? null); window.history.replaceState(null, "", `${workbenchPath}?regional=${tab}${projectId ? `&project=${encodeURIComponent(projectId)}` : ""}`); store.setScreen("regional"); }} />;
 }
 
 function TopBrand({ compact = false }: { compact?: boolean }) {
   return <div className="brand-lockup"><span className="brand-mark"><Leaf size={21} /></span><div><strong>Carbon Report Studio</strong>{!compact && <small>碳咨询报告工作台</small>}</div></div>;
 }
 
-function Dashboard({ initialExpandedDomain, onOpenLearning, onOpenCourse, onOpenRegional }: { initialExpandedDomain: number | null; onOpenLearning: (mode: "regional" | "organization") => void; onOpenCourse: (number: number) => void; onOpenRegional: (tab: "learn" | "project") => void }) {
+function Dashboard({ initialExpandedDomain, onOpenLearning, onOpenCourse, onOpenRegional }: { initialExpandedDomain: number | null; onOpenLearning: (mode: "regional" | "organization") => void; onOpenCourse: (number: number) => void; onOpenRegional: (tab: "learn" | "project", projectId?: string) => void }) {
   const { projects, openProject, addProject, deleteProject, importProject, setScreen } = useProjectStore();
   const [creating, setCreating] = useState<ProjectKind | null>(null);
   const [name, setName] = useState("");
-  const [legacyProjects] = useState<PracticeProject[]>(() => {
-    try {
-      // 零碳园区、CBAM 已迁入五大业务界面（02 / 04）的工作台，这里只列其余专项项目
-      return parseProjects(window.localStorage.getItem(PROJECT_STORAGE_KEY)).filter((item) => item.kind !== "park" && item.kind !== "cbam");
-    } catch { return []; }
-  });
   const [expandedDomains, setExpandedDomains] = useState(() => Array.from({ length: 5 }, (_, index) => index === initialExpandedDomain));
-  useEffect(() => { if (initialExpandedDomain !== null) document.getElementById(initialExpandedDomain === 0 ? "enterprise-carbon-section" : "regional-section")?.scrollIntoView({ block: "start" }); }, [initialExpandedDomain]);
+  const [overviewVersion, setOverviewVersion] = useState(0);
+  const [practiceReloadKey, setPracticeReloadKey] = useState(0);
+  const [focusModule, setFocusModule] = useState<{ kind: "cbam" | "park"; id: string; seq: number } | null>(null);
+  useEffect(() => {
+    if (initialExpandedDomain === null) return;
+    const targetId = initialExpandedDomain === 0 ? "enterprise-carbon-section" : initialExpandedDomain === 4 ? "regional-section" : `domain-section-${initialExpandedDomain + 1}`;
+    document.getElementById(targetId)?.scrollIntoView({ block: "start" });
+  }, [initialExpandedDomain]);
   const fileRef = useRef<HTMLInputElement>(null);
-  const totals = projects.reduce((acc, item) => { acc[item.kind] += 1; return acc; }, { emission: 0, product: 0, forestry: 0, disclosure: 0 });
+  const practiceProjects = useMemo<PracticeProject[]>(() => {
+    if (typeof window === "undefined") return [];
+    try {
+      return parseProjects(window.localStorage.getItem(PROJECT_STORAGE_KEY)).filter((item) => item.kind === "cbam" || item.kind === "park");
+    } catch { return []; }
+  }, [overviewVersion]);
+  const regionalProjects = useMemo<RegionalProject[]>(() => {
+    if (typeof window === "undefined") return [];
+    try { return loadProjects(); } catch { return []; }
+  }, [overviewVersion]);
   const toggleDomain = (target: number) => setExpandedDomains((current) => current.map((expanded, index) => index === target ? !expanded : expanded));
   const openLearning = onOpenLearning;
 
@@ -141,6 +163,36 @@ function Dashboard({ initialExpandedDomain, onOpenLearning, onOpenCourse, onOpen
   async function importFile(file?: File) {
     if (!file) return;
     try { await importProject(await parseProjectJson(file)); } catch (error) { alert(error instanceof Error ? error.message : "导入失败"); }
+  }
+  function openPracticeModuleProject(kind: "cbam" | "park", id: string) {
+    const domainIndex = kind === "cbam" ? 1 : 3;
+    const targetId = kind === "cbam" ? "domain-section-2" : "domain-section-4";
+    setExpandedDomains(Array.from({ length: 5 }, (_, index) => index === domainIndex));
+    setFocusModule((current) => ({ kind, id, seq: (current?.seq ?? 0) + 1 }));
+    window.history.replaceState(null, "", `${workbenchPath}#${targetId}`);
+    window.setTimeout(() => document.getElementById(targetId)?.scrollIntoView({ behavior: "smooth", block: "start" }), 60);
+  }
+  function deletePracticeProject(project: PracticeProject) {
+    if (!window.confirm(`确定删除“${project.name || "未命名项目"}”？删除后只能从此前导出的备份恢复。`)) return;
+    try {
+      const all = parseProjects(window.localStorage.getItem(PROJECT_STORAGE_KEY));
+      window.localStorage.setItem(PROJECT_STORAGE_KEY, JSON.stringify(all.filter((item) => item.id !== project.id)));
+      setPracticeReloadKey((value) => value + 1);
+      setOverviewVersion((value) => value + 1);
+    } catch { window.alert("删除失败，请重试"); }
+  }
+  function deleteRegionalProject(project: RegionalProject) {
+    if (!window.confirm(`确认删除本地项目「${project.name || "未命名项目"}」？`)) return;
+    try {
+      saveProjects(loadProjects().filter((item) => item.id !== project.id));
+      setOverviewVersion((value) => value + 1);
+    } catch { window.alert("删除失败，请重试"); }
+  }
+  function goToDomain(index: number) {
+    const targetId = index === 0 ? "enterprise-carbon-section" : index === 4 ? "regional-section" : `domain-section-${index + 1}`;
+    setExpandedDomains(Array.from({ length: 5 }, (_, current) => current === index));
+    window.history.replaceState(null, "", `${workbenchPath}#${targetId}`);
+    window.setTimeout(() => document.getElementById(targetId)?.scrollIntoView({ behavior: "smooth", block: "start" }), 60);
   }
 
   const domainPanels: Array<{ id?: string; title: string; note: string; body: React.ReactNode }> = [
@@ -197,15 +249,17 @@ function Dashboard({ initialExpandedDomain, onOpenLearning, onOpenCourse, onOpen
       </div>,
     },
     {
+      id: "domain-section-2",
       title: "02 CBAM 欧盟",
       note: "出口产品范围、嵌入排放测算与申报资料",
       body: <div className="domain-module">
-        <PracticeModuleBoard kind="cbam" />
+        <PracticeModuleBoard kind="cbam" initialProjectId={focusModule?.kind === "cbam" ? focusModule.id : null} focusKey={focusModule?.kind === "cbam" ? focusModule.seq : 0} reloadKey={practiceReloadKey} onProjectsChange={() => setOverviewVersion((value) => value + 1)} />
         <h4 className="domain-subheading">准备工作步骤与依据</h4>
         <BusinessGuidance mode="cbam" />
       </div>,
     },
     {
+      id: "domain-section-3",
       title: "03 ESG 信息披露",
       note: "通用披露草稿、关联已有核算结果和证据来源",
       body: <div className="kind-grid">
@@ -218,10 +272,11 @@ function Dashboard({ initialExpandedDomain, onOpenLearning, onOpenCourse, onOpen
       </div>,
     },
     {
+      id: "domain-section-4",
       title: "04 零碳园区",
       note: "园区边界、能源与排放基线、减排方案测算",
       body: <div className="domain-module">
-        <PracticeModuleBoard kind="park" />
+        <PracticeModuleBoard kind="park" initialProjectId={focusModule?.kind === "park" ? focusModule.id : null} focusKey={focusModule?.kind === "park" ? focusModule.seq : 0} reloadKey={practiceReloadKey} onProjectsChange={() => setOverviewVersion((value) => value + 1)} />
         <h4 className="domain-subheading">准备工作步骤与依据</h4>
         <BusinessGuidance mode="park" />
       </div>,
@@ -247,11 +302,59 @@ function Dashboard({ initialExpandedDomain, onOpenLearning, onOpenCourse, onOpen
     },
   ];
 
+  const overviewItems: OverviewItem[] = [
+    ...projects.map((project): OverviewItem => {
+      const issues = validateProject(project);
+      const errors = issues.filter((issue) => issue.severity === "error").length;
+      const warnings = issues.filter((issue) => issue.severity === "warning").length;
+      return {
+        id: project.id,
+        name: project.info.name,
+        meta: `${kindMeta[project.kind].label} · ${project.info.year || "未填年度"} · ${project.info.client || "未填写委托单位"}`,
+        domain: project.kind === "disclosure" ? 2 : 0,
+        icon: project.kind === "forestry" ? "forestry" : project.kind === "product" ? "product" : project.kind === "disclosure" ? "disclosure" : "emission",
+        source: "store",
+        note: errors || warnings ? `规则检查：${errors} 项错误 · ${warnings} 项待复核` : "规则检查无提示 · 仍需人工复核",
+        noteTone: errors ? "error" : "note",
+        badge: project.isDemo ? "演示" : undefined,
+        status: project.status === "complete" ? "标记完成" : project.status === "review" ? "待复核" : "草稿",
+        updatedAt: project.updatedAt,
+        open: () => { void openProject(project); },
+        remove: () => { if (window.confirm("确认删除这个本地项目？")) void deleteProject(project.id); },
+      };
+    }),
+    ...practiceProjects.map((project): OverviewItem => ({
+      id: project.id,
+      name: project.name,
+      meta: `${moduleNames[project.kind]} · ${project.year || "未填年度"} · ${project.organization || "未填写主体"}`,
+      domain: project.kind === "cbam" ? 1 : 3,
+      icon: project.kind === "cbam" ? "cbam" : "park",
+      source: "practice",
+      note: project.updatedAt ? `最近更新 ${shortTime(project.updatedAt)}` : undefined,
+      updatedAt: project.updatedAt,
+      open: () => openPracticeModuleProject(project.kind as "cbam" | "park", project.id),
+      remove: () => deletePracticeProject(project),
+    })),
+    ...regionalProjects.map((project): OverviewItem => ({
+      id: project.id,
+      name: project.name || "未命名区域清单",
+      meta: `区域温室气体清单 · ${project.year || "未填年度"} · ${project.region || "未填写区域"} · ${project.organization || "未填写主体"}`,
+      domain: 4,
+      icon: "regional",
+      source: "regional",
+      note: project.updatedAt ? `最近更新 ${shortTime(project.updatedAt)}` : undefined,
+      updatedAt: project.updatedAt,
+      open: () => onOpenRegional("project", project.id),
+      remove: () => deleteRegionalProject(project),
+    })),
+  ];
+  const countByBusiness = (index: number) => overviewItems.filter((item) => item.domain === index).length;
+
   return <main className="dashboard-shell">
     <header className="dashboard-header"><TopBrand /><nav><button onClick={() => setScreen("factors")}>排放因子库</button><button onClick={() => setScreen("species")}>树种参数库</button><button className="ghost-button" onClick={() => fileRef.current?.click()}><Upload size={16} /> 导入项目</button><input ref={fileRef} type="file" accept=".json" hidden onChange={(e) => void importFile(e.target.files?.[0])} /></nav></header>
     <section className="hero-panel">
-      <div><span className="eyebrow">CARBON WORKSPACE · LOCAL-FIRST</span><h1>从碳核算到碳资产，<br /><em>按业务找到下一步。</em></h1><p>碳资产管理、CBAM 欧盟、ESG 信息披露、零碳园区、区域级别温室气体清单五个业务入口。已开放模块可直接填写；规划中的模块会清楚标注。项目数据保存在当前浏览器。</p><div className="hero-actions"><button className="primary-button" onClick={() => { setCreating("emission"); setName(""); }}><Plus size={18} /> 新建组织核算项目</button><a className="ghost-button" href="#specialty-projects"><FolderOpen size={17} /> 专项项目</a><button className="ghost-button" onClick={() => openProject(demoProjects[0])}><Sparkles size={17} /> 打开演示项目</button><button className="ghost-button" onClick={() => onOpenRegional("project")}><MapPinned size={17} /> 区域清单项目</button><button className="ghost-button" onClick={() => openLearning("regional")}><BookOpen size={17} /> 区域清单步骤</button><button className="ghost-button" onClick={() => openLearning("organization")}><BookOpen size={17} /> 组织核算步骤</button></div></div>
-      <div className="hero-stat-card"><span>本地项目总览</span><strong>{projects.length}</strong><p>个可继续编辑的项目</p><div>{Object.entries(totals).map(([kind, total]) => <div key={kind}><i className={`dot ${kind}`} />{kindMeta[kind as ProjectKind].short}<b>{total}</b></div>)}</div></div>
+      <div><span className="eyebrow">CARBON WORKSPACE · LOCAL-FIRST</span><h1>从碳核算到碳资产，<br /><em>按业务找到下一步。</em></h1><p>碳资产管理、CBAM 欧盟、ESG 信息披露、零碳园区、区域级别温室气体清单五个业务入口。已开放模块可直接填写；规划中的模块会清楚标注。项目数据保存在当前浏览器。</p><div className="hero-actions"><button className="primary-button" onClick={() => { setCreating("emission"); setName(""); }}><Plus size={18} /> 新建组织核算项目</button><a className="ghost-button" href="#project-overview"><FolderOpen size={17} /> 项目情况</a><button className="ghost-button" onClick={() => openProject(demoProjects[0])}><Sparkles size={17} /> 打开演示项目</button><button className="ghost-button" onClick={() => onOpenRegional("project")}><MapPinned size={17} /> 区域清单项目</button><button className="ghost-button" onClick={() => openLearning("regional")}><BookOpen size={17} /> 区域清单步骤</button><button className="ghost-button" onClick={() => openLearning("organization")}><BookOpen size={17} /> 组织核算步骤</button></div></div>
+      <div className="hero-stat-card"><span>项目情况总览</span><strong>{overviewItems.length}</strong><p>个可继续编辑的项目</p><div>{overviewBusinesses.map((business) => <div key={business.index}><i className={`dot ${business.tone === "teal" ? "" : business.tone}`} />{business.short}<b>{countByBusiness(business.index)}</b></div>)}</div></div>
     </section>
     <section className="dashboard-section daily-briefing"><div><span className="eyebrow">DAILY BRIEFING</span><h2>每日双碳资讯与工作点</h2><p>每天 9:00 在 Codex 对话中接收最新简报；工作台提供权威来源入口，正式判断以原文和项目适用范围为准。</p></div><div className="daily-briefing-links"><a href="https://www.mee.gov.cn/ywgz/ydqhbh/wsqtkz/index.shtml" target="_blank" rel="noopener noreferrer">生态环境部 · 气候政策 ↗</a><a href="https://www.ndrc.gov.cn/xwdt/tzgg/" target="_blank" rel="noopener noreferrer">国家发展改革委 · 通知 ↗</a><a href="https://taxation-customs.ec.europa.eu/carbon-border-adjustment-mechanism_en" target="_blank" rel="noopener noreferrer">欧盟委员会 · CBAM ↗</a><a href="https://kjs.mof.gov.cn/zt/qykcxplzz/kcxplzz/" target="_blank" rel="noopener noreferrer">财政部 · 可持续披露 ↗</a></div></section>
     <section className="dashboard-section"><div className="section-heading"><div><span className="eyebrow">BUSINESS MODULES</span><h2>五大业务界面</h2></div><p>选择业务方向，进入已开放的填写与报告流程。</p></div><div className="domain-list">
@@ -261,15 +364,7 @@ function Dashboard({ initialExpandedDomain, onOpenLearning, onOpenCourse, onOpen
       </section>)}
     </div></section>
     <section className="dashboard-section"><div className="section-heading"><div><span className="eyebrow">UNIVERSITY COURSE</span><h2>第二至第七章实训</h2></div><a href="/learn#mooc-course" target="_top">查看学习中心 →</a></div><div className="course-track-grid">{courseChapters.map((chapter) => <button type="button" key={chapter.number} onClick={() => onOpenCourse(chapter.number)}><span>第 {chapter.number} 章</span><strong>{chapter.title}</strong><small>{chapter.topics.length} 个练习 · {chapter.outcome}</small><ChevronRight size={17} /></button>)}</div></section>
-    <section id="specialty-projects" className="dashboard-section specialty-section"><div className="section-heading"><div><span className="eyebrow">SPECIALTY PROJECTS</span><h2>专项项目</h2></div><p>能源与能碳管理、碳资产、EPD（零碳园区、CBAM 已迁入上方 04 / 02）</p></div><div className="kind-grid">
-      {specialtyModules.map(({ kind, icon: Icon, tone }) => <a className={`kind-card ${tone}`} key={kind} href={`/practice?module=${kind}&new=1`} target="_top"><span className="kind-icon"><Icon /></span><strong>{moduleNames[kind]}</strong><p>{moduleDescriptions[kind]}</p><span>新建专项项目 <ChevronRight size={16} /></span></a>)}
-    </div></section>
-    {legacyProjects.length > 0 && <section className="dashboard-section"><div className="section-heading"><div><span className="eyebrow">SAVED PROJECTS</span><h2>原实践项目</h2></div><span className="local-badge"><ShieldCheck size={14} /> 浏览器本地保存 · {legacyProjects.length} 个</span></div><div className="project-list">
-      {[...legacyProjects].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).map((project) => <a className="project-row" href={`/practice?project=${encodeURIComponent(project.id)}`} target="_top" key={project.id}><span className="project-icon emission"><FolderOpen /></span><div className="project-main"><strong>{project.name}</strong><span>{moduleNames[project.kind]} · {project.year} · {project.organization || "未填写主体"}</span></div><ChevronRight size={18} /></a>)}
-    </div></section>}
-    <section className="dashboard-section"><div className="section-heading"><div><span className="eyebrow">PROJECTS</span><h2>最近项目</h2></div><span className="local-badge"><ShieldCheck size={14} /> IndexedDB 本地保存</span></div><div className="project-list">
-      {projects.map((project) => { const issues = validateProject(project); const errors = issues.filter((issue) => issue.severity === "error").length; const warnings = issues.filter((issue) => issue.severity === "warning").length; return <article className="project-row" key={project.id} onClick={() => openProject(project)}><span className={`project-icon ${project.kind}`}>{project.kind === "forestry" ? <Trees /> : project.kind === "product" ? <FileBarChart /> : project.kind === "disclosure" ? <FileText /> : <Gauge />}</span><div className="project-main"><strong>{project.info.name}</strong><span>{kindMeta[project.kind].label} · {project.info.year} · {project.info.client || "未填写委托单位"}</span><small className={errors ? "project-review-error" : "project-review-note"}>{errors || warnings ? `规则检查：${errors} 项错误 · ${warnings} 项待复核` : "规则检查无提示 · 仍需人工复核"}</small></div>{project.isDemo && <span className="demo-badge">演示</span>}<span className="status-badge">{project.status === "complete" ? "标记完成" : project.status === "review" ? "待复核" : "草稿"}</span><button className="icon-button danger" title="删除项目" onClick={(e) => { e.stopPropagation(); if (confirm("确认删除这个本地项目？")) void deleteProject(project.id); }}><Trash2 size={16} /></button><ChevronRight size={18} /></article>; })}
-    </div></section>
+    <ProjectOverview items={overviewItems} onGoDomain={goToDomain} />
     {creating && <div className="modal-backdrop" onMouseDown={() => setCreating(null)}><div className="modal-card" onMouseDown={(e) => e.stopPropagation()}><span className={`project-icon ${creating}`}>{creating === "forestry" ? <Trees /> : creating === "product" ? <FileBarChart /> : creating === "disclosure" ? <FileText /> : <Gauge />}</span><h3>新建{kindMeta[creating].label}项目</h3><p>先给项目一个清晰名称，其他信息可在工作台中逐步补充。</p><label>项目名称<input autoFocus value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === "Enter" && void create()} placeholder="例如：某制造企业 2026 年碳排放报告" /></label><div><button className="ghost-button" onClick={() => setCreating(null)}>取消</button><button className="primary-button" disabled={!name.trim()} onClick={() => void create()}>创建并进入</button></div></div></div>}
   </main>;
 }
