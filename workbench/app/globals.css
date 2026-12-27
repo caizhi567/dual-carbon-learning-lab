@@ -440,13 +440,6 @@ button:disabled { cursor: not-allowed; opacity: .5; }
 @media (max-width: 700px) { .hero-panel { padding: 26px 24px; }.domain-list { grid-template-columns: 1fr; }.domain-panel { min-height: 150px; }.section-heading { align-items: flex-start; flex-direction: column; gap: 6px; } }
 @media (prefers-reduced-motion: reduce) { .domain-panel, .domain-toggle, .hero-actions .primary-button, .hero-actions .ghost-button { transition: none; }.domain-content:not([hidden]) { animation: none; } }
 
-.course-track-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border-top: 1px solid #dce6e1; }
-.course-track-grid button { display: grid; grid-template-columns: 1fr auto; gap: 5px 14px; border: 0; border-bottom: 1px solid #dce6e1; background: transparent; padding: 16px 12px; text-align: left; }
-.course-track-grid button:hover { background: #edf5f1; }
-.course-track-grid span { color: #176b5b; font-size: 11px; font-weight: 800; }
-.course-track-grid strong { grid-column: 1; font-size: 15px; }
-.course-track-grid small { grid-column: 1; color: #60736b; line-height: 1.5; }
-.course-track-grid svg { grid-column: 2; grid-row: 1 / 4; align-self: center; color: #176b5b; }
 .course-practice-shell { max-width: 1180px; margin: 0 auto; padding: 24px 20px 70px; }
 .course-practice-header { display: flex; align-items: start; gap: 20px; border-bottom: 1px solid #dce6e1; padding-bottom: 20px; }
 .course-practice-header > div { flex: 1; min-width: 0; }
@@ -468,7 +461,6 @@ button:disabled { cursor: not-allowed; opacity: .5; }
 .course-practice-note { display: grid; grid-column: 2 / 4; gap: 7px; color: #33564c; font-size: 12px; font-weight: 700; }
 .course-practice-note textarea { width: 100%; min-height: 78px; resize: vertical; border: 1px solid #cbdcd4; border-radius: 4px; padding: 9px; font: inherit; font-weight: 400; }
 @media (max-width: 700px) {
-  .course-track-grid { grid-template-columns: 1fr; }
   .course-practice-header { flex-wrap: wrap; }
   .course-practice-header > div { order: -1; flex-basis: 100%; }
   .course-practice-toolbar > .primary-button, .course-practice-toolbar > button { margin-left: 0; }
