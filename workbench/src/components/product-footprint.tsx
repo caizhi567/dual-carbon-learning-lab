@@ -57,14 +57,18 @@ export function ProductStartGuide({ project, update }: EditorProps) {
   const [message, setMessage] = useState("");
   const steps = ["确定功能单位", "确定核算边界", "收集与分配数据", "计算 E = ΣQi×Ci", "结果解释与报告"];
   return <section className="content-card product-guide">
-    <header><div><span className="eyebrow">PRODUCT CARBON FOOTPRINT · 教材流程</span><h2>按《碳资产管理》3.4 节流程开始</h2><p>教材案例为某企业生产的「电容器用压嵌绝缘套管」：功能单位 1 件，边界为摇篮到大门（原材料生产 → 原材料运输 → 产品生产）。可先载入示例走一遍，再替换为实际数据。</p></div></header>
+    <header><div><span className="eyebrow">PRODUCT CARBON FOOTPRINT · 教材流程</span><h2>按《碳资产管理》3.4 节流程开始</h2><p>按下方 5 步流程填写数值；可先载入教材示例走一遍，再替换为实际数据。</p></div></header>
     <div className="product-flow">{steps.map((label, index) => <div key={label}><span>{index + 1}</span><strong>{label}</strong></div>)}</div>
     <div className="product-guide-actions">
       <button type="button" className="primary-button small" onClick={() => { if (loadTextbookExample(project, update)) setMessage("已载入教材示例：电容器用压嵌绝缘套管（数值为教学示例，非教材原始数据，须核实替换）。"); }}><BookOpen size={15} /> 载入教材示例：电容器用压嵌绝缘套管</button>
       <a className="ghost-button small" href={LCA_MODELING_URL} target="_blank" rel="noopener noreferrer"><ExternalLink size={15} /> 打开在线 LCA 建模平台</a>
     </div>
     {message && <p className="product-guide-msg" role="status">{message}</p>}
-    <p className="product-guide-note">教材表 3-40 只给出了汇总表结构（1 原材料生产 + 2 原材料运输 + 3 产品生产 = 总排放，单位产品碳排放 = 总排放 ÷ 产量），未给出具体数值；示例中的数值均为教学演示值，仅用于展示流程、公式与报告结构。</p>
+    <details className="flow-detail">
+      <summary>查看教材案例与填写说明</summary>
+      <p>教材案例为某企业生产的「电容器用压嵌绝缘套管」：功能单位 1 件，边界为摇篮到大门（原材料生产 → 原材料运输 → 产品生产）。</p>
+      <p>教材表 3-40 只给出了汇总表结构（1 原材料生产 + 2 原材料运输 + 3 产品生产 = 总排放，单位产品碳排放 = 总排放 ÷ 产量），未给出具体数值；示例中的数值均为教学演示值，仅用于展示流程、公式与报告结构。</p>
+    </details>
   </section>;
 }
 
@@ -125,12 +129,15 @@ export function ProductBoundaryForm({ project, update }: EditorProps) {
           <div className="check-list">{["边界类型与边界说明一致", "功能单位明确且可测量", "生命周期阶段无重大遗漏", "取舍原则、排除项及理由已记录", "分配方法与共生产品情况匹配"].map((item) => <div key={item}><span><Check size={15} /></span>{item}</div>)}</div>
         </Card>
         <Card title="教材要点" note="《碳资产管理》3.4.2、3.4.3">
-          <div className="product-tips">
-            <p><b>系统边界：</b>「摇篮到大门」（B2B）覆盖原材料提取、生产加工、包装到出厂；「摇篮到坟墓」还包含分销、使用、维护、回收与废弃处置。</p>
-            <p><b>取舍原则：</b>单个材料或能量流不重要时可排除，但不得遗漏对总体结论有实质影响的排放，并说明排除原因与可能影响。</p>
-            <p><b>分配：</b>优先避免分配；无法避免时按物理关系、经济价值或产量分配；再利用和再循环区分闭环与开环分配。</p>
-            <p><b>数据：</b>尽量使用企业实测的初级数据；次级数据应说明数据库、年份、地域和技术代表性。</p>
-          </div>
+          <details className="flow-detail">
+            <summary>展开查看边界、取舍、分配与数据要点</summary>
+            <div className="product-tips">
+              <p><b>系统边界：</b>「摇篮到大门」（B2B）覆盖原材料提取、生产加工、包装到出厂；「摇篮到坟墓」还包含分销、使用、维护、回收与废弃处置。</p>
+              <p><b>取舍原则：</b>单个材料或能量流不重要时可排除，但不得遗漏对总体结论有实质影响的排放，并说明排除原因与可能影响。</p>
+              <p><b>分配：</b>优先避免分配；无法避免时按物理关系、经济价值或产量分配；再利用和再循环区分闭环与开环分配。</p>
+              <p><b>数据：</b>尽量使用企业实测的初级数据；次级数据应说明数据库、年份、地域和技术代表性。</p>
+            </div>
+          </details>
         </Card>
       </div>
     </div>

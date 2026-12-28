@@ -532,9 +532,12 @@ export function CcerFlowBoard({ onBack, onOpenMethodology, onOpenForestryToolkit
             <span>交付物</span>
             <div>{step.deliverables.map((item) => <b key={item}>{item}</b>)}</div>
           </div> : null}
-          <ul className="ccer-points">
-            {step.keyPoints.map((point) => <li key={point}><span /><p>{point}</p></li>)}
-          </ul>
+          {step.keyPoints.length > 0 && <details className="flow-detail ccer-points-fold">
+            <summary>查看详细说明与操作要点（{step.keyPoints.length} 条）</summary>
+            <ul className="ccer-points">
+              {step.keyPoints.map((point) => <li key={point}><span /><p>{point}</p></li>)}
+            </ul>
+          </details>}
         </article>
 
         {step.no === 1 && <article className="content-card ccer-wizard">
@@ -542,7 +545,7 @@ export function CcerFlowBoard({ onBack, onOpenMethodology, onOpenForestryToolkit
             <div>
               <span className="eyebrow">ELIGIBILITY CHECK</span>
               <h2>准入判断：先选所属领域，再选方法学并进入 PDD 编制</h2>
-              <p>按教材表 4-2 的 16 个专业领域、《管理办法》4.3.2.1 的项目条件（6 条）与 4.3.2.2 的减排量条件（5 条）判断。左边选领域后，下方直接列出对应方法学与 PDD 编制入口；右边确认准入条件，平时只显示标题与状态，点击标题可展开详细说明并作答。</p>
+              <p>先选所属领域（教材表 4-2 共 16 个），下方即列出对应方法学与 PDD 编制入口；右侧逐条确认准入条件（项目条件 6 条、减排量条件 5 条），点击条件标题查看详细说明并作答。</p>
             </div>
           </header>
 
@@ -580,7 +583,7 @@ export function CcerFlowBoard({ onBack, onOpenMethodology, onOpenForestryToolkit
                   <div>
                     <span className="eyebrow">METHODOLOGY & PROJECT DEVELOPMENT</span>
                     <h2>② 选择对应的 CCER 项目开发</h2>
-                    <p>{selectedField ? `“${selectedField.short}”领域已发布的方法学（${fieldMethods.length} 项）。每项方法学都配有 PDD 编制流程：林业和其他碳汇类按生态环境部附 4 模板，避免、减少排放类按附 3 模板；选好后可查看分析指南或到官网下载原文，再进入第 2 步编写 PDD。` : "请先在上方选择所属领域，这里会直接列出该领域可采用的 CCER 方法学与对应 PDD 编制流程。"}</p>
+                    <p>{selectedField ? `“${selectedField.short}”领域已发布 ${fieldMethods.length} 项方法学：选定拟采用方法学后，可查看分析指南、下载官网原文，或直接进入第 2 步编制 PDD。` : "请先在上方选择所属领域。"}</p>
                   </div>
                   <a className="ghost-button small" href={OFFICIAL_METHODOLOGY_COLUMN} target="_blank" rel="noreferrer"><ExternalLink size={14} /> 生态环境部方法学专栏</a>
                 </header>

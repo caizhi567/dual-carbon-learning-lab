@@ -61,7 +61,7 @@ export function SourcePddWorkspace({ project, group, update }: Props) {
         {section.id === "B.6.4" && project.ccer.excel.annualResults.length > 0 && <p className="source-pdd-notice">已导入 {project.ccer.excel.annualResults.length} 条年度结果；若表格未手填，导出时自动采用这些年度结果。正式版仍检查 Excel 重算状态及 6% 风险率。</p>}
         {section.id === "annex-5" && <button className="ghost-button" onClick={() => void exportCcerCalculationWorkbook(project)}><Download size={16} /> 导出计算工作簿</button>}
       </div>
-      <aside className="source-pdd-guide"><h3>填写大意</h3><p>{section.hint}</p>{sourcePddWordComments[section.id]?.length ? <><h3>原 Word 批注原文</h3><ul>{sourcePddWordComments[section.id].map((comment, index) => <li key={index}>{comment}</li>)}</ul></> : null}{section.comments?.length ? <><h3>核对提示</h3><ul>{section.comments.map((comment, index) => <li key={index}>{comment}</li>)}</ul></> : null}</aside>
+      <details className="source-pdd-guide"><summary>填写大意与核对提示（点击展开）</summary><h3>填写大意</h3><p>{section.hint}</p>{sourcePddWordComments[section.id]?.length ? <><h3>原 Word 批注原文</h3><ul>{sourcePddWordComments[section.id].map((comment, index) => <li key={index}>{comment}</li>)}</ul></> : null}{section.comments?.length ? <><h3>核对提示</h3><ul>{section.comments.map((comment, index) => <li key={index}>{comment}</li>)}</ul></> : null}</details>
       {relatedDataStep[section.id] && <details className="source-pdd-data"><summary>填写关联的结构化项目数据 / 计算接口</summary><ForestryPddForm project={project} step={relatedDataStep[section.id]} issues={[]} update={update} /></details>}
     </div>
   </div>;

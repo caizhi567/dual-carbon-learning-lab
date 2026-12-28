@@ -54,18 +54,19 @@ const kindMeta: Record<ProjectKind, { label: string; short: string; tone: string
   forestry: { label: "林业碳汇", short: "林业碳汇", tone: "green", icon: Trees },
   disclosure: { label: "碳信息披露 / ESG", short: "ESG 披露", tone: "blue", icon: FileText },
 };
-type CreateTarget = ProjectKind | "cbam" | "park" | "regional";
+type CreateTarget = ProjectKind | "cbam" | "park" | "regional" | "ccer";
 const createTargetMeta: Record<CreateTarget, { label: string; desc: string; tone: string; placeholder: string }> = {
   emission: { label: "组织碳排放核算", tone: "teal", desc: "全国碳市场发电、钢铁、水泥、铝冶炼四行业：先判定是否纳入，再按官方指南逐步填表、计算并出排放报告。", placeholder: "例如：某发电企业 2026 年度温室气体排放报告" },
   product: { label: "产品碳足迹核算", tone: "blue", desc: "按生命周期阶段、功能单位与热点识别，核算单位产品碳排放。", placeholder: "例如：某产品碳足迹核算" },
   forestry: { label: "林业碳汇", tone: "green", desc: "造林碳汇项目小班数据与碳汇量核算。", placeholder: "例如：某造林碳汇项目" },
+  ccer: { label: "CCER 项目开发", tone: "green", desc: "先判断 16 个专业领域与 11 项准入条件，再选方法学、编制造林碳汇 PDD、按十步流程推进并导出报告。", placeholder: "例如：×× 县 10 万亩造林碳汇项目" },
   disclosure: { label: "ESG 信息披露", tone: "blue", desc: "填写披露内容、关联已有核算结果，导出 Word 草稿。", placeholder: "例如：某公司 2026 年度碳信息披露" },
   cbam: { label: "CBAM 欧盟", tone: "blue", desc: "按出口产品记录直接与间接排放，做成本情景测算。", placeholder: "例如：某出口产品 CBAM 测算" },
   park: { label: "零碳园区", tone: "green", desc: "填园区基线与节能、光伏、绿电措施，测算减排与节省电费。", placeholder: "例如：某园区零碳建设方案" },
   regional: { label: "区域级别温室气体清单", tone: "teal", desc: "五大领域可填工作表，自动汇总 CO₂e 与关键类别，可导出 Excel。", placeholder: "例如：某省 2025 年温室气体清单" },
 };
 const createChooserGroups: Array<{ id: string; title: string; note: string; tone: string; targets: CreateTarget[] }> = [
-  { id: "asset", title: "01 碳资产管理", note: "碳配额资产（CEA）· 碳减排资产（CCER）", tone: "teal", targets: ["emission", "product"] },
+  { id: "asset", title: "01 碳资产管理", note: "碳配额资产（CEA）· 碳减排资产（CCER）", tone: "teal", targets: ["emission", "product", "ccer"] },
   { id: "cbam", title: "02 CBAM 欧盟", note: "出口产品范围与嵌入排放测算", tone: "blue", targets: ["cbam"] },
   { id: "esg", title: "03 ESG 信息披露", note: "披露草稿、关联核算与证据", tone: "blue", targets: ["disclosure"] },
   { id: "park", title: "04 零碳园区", note: "园区基线与减排方案测算", tone: "green", targets: ["park"] },
@@ -204,6 +205,18 @@ function Dashboard({ initialExpandedDomain, onOpenLearning, onOpenRegional }: { 
     if (!creating || !name.trim()) return;
     const target = creating;
     const trimmed = name.trim();
+    if (target === "ccer") {
+      try {
+        const now = new Date();
+        const pad = (n: number) => String(n).padStart(2, "0");
+        const applyDate = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+        window.localStorage.setItem("ccer-flow-progress-v1", JSON.stringify({ projectName: trimmed, applyDate }));
+      } catch { /* 本地存储不可用时仍可进入流程 */ }
+      closeCreator();
+      window.history.replaceState(null, "", `${workbenchPath}?ccer=flow`);
+      setScreen("ccer-flow");
+      return;
+    }
     if (target === "emission" || target === "product" || target === "forestry" || target === "disclosure") {
       closeCreator();
       await addProject(createBlankProject(target, trimmed));
@@ -283,12 +296,6 @@ function Dashboard({ initialExpandedDomain, onOpenLearning, onOpenRegional }: { 
                 <button type="button" className="kind-card-link" onClick={() => openLearning("organization")}>8 步编制流程 <ChevronRight size={16} /></button>
               </div>
             </article>
-            <button className="kind-card teal" type="button" onClick={() => setScreen("diagnosis")}>
-              <span className="kind-icon"><ShieldCheck /></span>
-              <strong>企业碳管理成熟度诊断</strong>
-              <p>逐项保留判断依据和来源，识别企业碳管理短板，生成可编辑的 Word 诊断初稿。</p>
-              <span>进入诊断板块 <ChevronRight size={16} /></span>
-            </button>
           </div>
           <h4 className="domain-subheading">产品碳足迹</h4>
           <div className="kind-grid">
@@ -439,7 +446,7 @@ function Dashboard({ initialExpandedDomain, onOpenLearning, onOpenRegional }: { 
     <ProjectOverview items={overviewItems} onGoDomain={goToDomain} />
     {createOpen && <div className="modal-backdrop" onMouseDown={closeCreator}><div className={`modal-card${creating ? "" : " create-modal"}`} onMouseDown={(e) => e.stopPropagation()}>
       {creating ? <>
-        <span className={`project-icon ${createTargetMeta[creating].tone === "teal" ? "" : createTargetMeta[creating].tone}`}>{creating === "forestry" ? <Trees /> : creating === "product" || creating === "cbam" ? <FileBarChart /> : creating === "disclosure" ? <FileText /> : creating === "park" ? <Home /> : creating === "regional" ? <MapPinned /> : <Gauge />}</span>
+        <span className={`project-icon ${createTargetMeta[creating].tone === "teal" ? "" : createTargetMeta[creating].tone}`}>{creating === "forestry" ? <Trees /> : creating === "ccer" ? <ListChecks /> : creating === "product" || creating === "cbam" ? <FileBarChart /> : creating === "disclosure" ? <FileText /> : creating === "park" ? <Home /> : creating === "regional" ? <MapPinned /> : <Gauge />}</span>
         <h3>新建{createTargetMeta[creating].label}项目</h3>
         <p>先给项目一个清晰名称，其他信息可在工作台中逐步补充。</p>
         <label>项目名称<input autoFocus value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === "Enter" && void create()} placeholder={createTargetMeta[creating].placeholder} /></label>

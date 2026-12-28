@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { BookOpen, Copy, Download, Plus, Save, Trash2, Upload } from "lucide-react";
+import { BookOpen, Check, Copy, Download, Plus, Save, Trash2, Upload } from "lucide-react";
 import {
   calculatePark, calculateRows, moduleNames, newProject, newRow, parseProjects,
   PROJECT_STORAGE_KEY, sumRows,
@@ -75,6 +75,7 @@ export function PracticeModuleBoard({ kind, initialProjectId, focusKey = 0, relo
   const [selectedId, setSelectedId] = useState("");
   const [ready, setReady] = useState(false);
   const [message, setMessage] = useState("");
+  const [step, setStep] = useState(1);
   const excelInput = useRef<HTMLInputElement>(null);
   const jsonInput = useRef<HTMLInputElement>(null);
   const firstPersist = useRef(true);
@@ -99,6 +100,8 @@ export function PracticeModuleBoard({ kind, initialProjectId, focusKey = 0, relo
     if (firstPersist.current) { firstPersist.current = false; return; }
     onProjectsChange?.();
   }, [projects, ready, kind]);
+
+  useEffect(() => { setStep(1); }, [selectedId]);
 
   const active = projects.find((item) => item.id === selectedId) ?? null;
   const rows = useMemo(() => active && active.kind === "cbam" ? calculateRows(active.rows) : [], [active]);
@@ -200,13 +203,30 @@ export function PracticeModuleBoard({ kind, initialProjectId, focusKey = 0, relo
 
   const intro = MODULE_INTRO[kind];
   const cbamRows = rows.filter((item) => item.value !== null);
+  const flowSteps = kind === "park"
+    ? [
+      { id: 1, label: "项目信息", desc: "填写项目名称、主体、年度与核算边界。" },
+      { id: 2, label: "园区基线", desc: "填写外购电量与电力因子，确定基线排放。" },
+      { id: 3, label: "减排措施", desc: "填写节电、光伏自用、绿电替代与投资。" },
+      { id: 4, label: "测算与导出", desc: "查看基线、方案排放与减排量，导出 Excel。" },
+    ]
+    : [
+      { id: 1, label: "项目信息", desc: "填写项目名称、主体、年度与核算边界。" },
+      { id: 2, label: "CBAM 适用信息", desc: "填写出口产品、规则版本与情景碳价。" },
+      { id: 3, label: "活动数据与因子", desc: "逐行填写活动数据、排放因子与来源。" },
+      { id: 4, label: "测算与导出", desc: "查看排放汇总与成本情景，导出 Excel。" },
+    ];
+  const currentStep = flowSteps[Math.min(step, flowSteps.length) - 1];
 
   return <div className="pm-board">
     <div className="pm-head">
       <div>
         <span className="eyebrow">{intro.eyebrow}</span>
         <h3>{intro.title}</h3>
-        <p className="pm-intro">{intro.note}</p>
+        <details className="flow-detail pm-intro-fold">
+          <summary>查看本工作台填写说明</summary>
+          <p className="pm-intro">{intro.note}</p>
+        </details>
       </div>
       <span className="pm-local">浏览器本地保存 · {projects.length} 个项目</span>
     </div>
@@ -236,123 +256,160 @@ export function PracticeModuleBoard({ kind, initialProjectId, focusKey = 0, relo
       ? <div className="pm-empty">
         <span className="eyebrow">{moduleNames[kind]}</span>
         <h3>还没有{moduleNames[kind]}项目</h3>
-        <p>新建一个项目，填下面的参数就会实时出结果；也可以先载入教学示例，看看每一项该填什么。</p>
+        <p>新建一个项目，按左侧步骤填入数值就会实时出结果；也可以先载入教学示例，看看每一项该填什么。</p>
         <div className="pm-empty-actions">
           <button className="primary-button small" type="button" onClick={() => create(false)}><Plus size={15} /> 新建{moduleNames[kind]}项目</button>
           <button className="ghost-button small" type="button" onClick={() => create(true)}><BookOpen size={15} /> 载入教学示例</button>
         </div>
       </div>
       : <>
-        <div className="pm-meta">
-          <Field label="项目名称" value={active.name} onChange={(value) => update({ name: value })} />
-          <Field label="主体 / 项目业主" value={active.organization} onChange={(value) => update({ organization: value })} />
-          <Field label="核算或起始年度" value={active.year} onChange={(value) => update({ year: value })} />
-          <Field label="核算 / 项目边界" value={active.boundary} onChange={(value) => update({ boundary: value })} />
-          <Field label="采用依据" value={active.standard} onChange={(value) => update({ standard: value })} />
-          <Field label="依据版本或发布日期" value={active.standardVersion} onChange={(value) => update({ standardVersion: value })} />
-        </div>
-
-        {kind === "park" && <>
-          <section className="pm-section">
-            <h4>园区基线与建设方案</h4>
-            <p className="pm-note">所有电量统一用 kWh；节电、光伏自用和绿电替代按互不重叠的电量填写。</p>
-            <div className="pm-grid">
-              <Field label="基线外购电量 kWh" value={active.fields.electricity ?? ""} onChange={(value) => setField("electricity", value)} />
-              <Field label="电力因子 kgCO₂e/kWh" value={active.fields.factor ?? ""} onChange={(value) => setField("factor", value)} />
-              <Field label="电力因子来源" value={active.fields.factorSource ?? ""} onChange={(value) => setField("factorSource", value)} />
-              <Field label="因子适用年度" value={active.fields.factorYear ?? ""} onChange={(value) => setField("factorYear", value)} />
-              <Field label="节能改造节电量 kWh" value={active.fields.retrofit ?? ""} onChange={(value) => setField("retrofit", value)} />
-              <Field label="光伏自用电量 kWh" value={active.fields.solar ?? ""} onChange={(value) => setField("solar", value)} />
-              <Field label="绿电替代电量 kWh" value={active.fields.green ?? ""} onChange={(value) => setField("green", value)} />
-              <Field label="购电价格 元/kWh" value={active.fields.price ?? ""} onChange={(value) => setField("price", value)} />
-              <Field label="方案投资额 元" value={active.fields.investment ?? ""} onChange={(value) => setField("investment", value)} />
+        <div className="pm-flow">
+          <aside className="pm-flow-rail" aria-label="流程步骤">
+            <span className="pm-flow-label">测算流程</span>
+            {flowSteps.map((item) => <button key={item.id} type="button" className={step === item.id ? "active" : ""} aria-current={step === item.id ? "step" : undefined} onClick={() => setStep(item.id)}>
+              <span>{step > item.id ? <Check size={13} /> : item.id}</span><b>{item.label}</b>
+            </button>)}
+            <div className="pm-flow-note"><strong>当前步骤</strong><span>{currentStep.desc}</span></div>
+          </aside>
+          <div className="pm-flow-main">
+            <div className="pm-step-head">
+              <span className="eyebrow">STEP {String(step).padStart(2, "0")} / {String(flowSteps.length).padStart(2, "0")}</span>
+              <h4>{currentStep.label}</h4>
+              <p>{currentStep.desc}</p>
             </div>
-          </section>
 
-          <section className="pm-section pm-results">
-            <h4>测算结果</h4>
-            <div className="pm-metrics">
-              <div><span>基线排放</span><strong>{fmt(park?.baseline)} tCO₂e</strong></div>
-              <div><span>方案排放</span><strong>{fmt(park?.scenario)} tCO₂e</strong></div>
-              <div><span>预计减排</span><strong>{fmt(park?.reduction)} tCO₂e</strong></div>
-              <div><span>年度节省电费</span><strong>{fmt(park?.annualSaving)} 元</strong></div>
-              <div><span>方案投资额</span><strong>{fmt(park?.investment)} 元</strong></div>
-            </div>
-            {park?.error ? <p className="pm-error">{park.error}</p> : null}
-            {park && park.baseline !== null && park.scenario !== null ? <div className="pm-bars">
-              <div><span>基线</span><i style={{ width: "100%" }} /></div>
-              <div><span>方案</span><i style={{ width: `${park.baseline > 0 ? Math.max(0, park.scenario) / park.baseline * 100 : 0}%` }} /></div>
-            </div> : null}
-          </section>
-        </>}
+            {step === 1 && <section className="pm-section pm-section-first">
+              <h4>项目信息</h4>
+              <div className="pm-grid">
+                <Field label="项目名称" value={active.name} onChange={(value) => update({ name: value })} />
+                <Field label="主体 / 项目业主" value={active.organization} onChange={(value) => update({ organization: value })} />
+                <Field label="核算或起始年度" value={active.year} onChange={(value) => update({ year: value })} />
+                <Field label="核算 / 项目边界" value={active.boundary} onChange={(value) => update({ boundary: value })} />
+                <Field label="采用依据" value={active.standard} onChange={(value) => update({ standard: value })} />
+                <Field label="依据版本或发布日期" value={active.standardVersion} onChange={(value) => update({ standardVersion: value })} />
+              </div>
+            </section>}
 
-        {kind === "cbam" && <>
-          <section className="pm-section">
-            <h4>CBAM 适用信息</h4>
-            <div className="pm-grid">
-              <Field label="出口产品 / 类别" value={active.fields.product ?? ""} onChange={(value) => setField("product", value)} />
-              <Field label="适用欧盟规则版本" value={active.fields.ruleVersion ?? ""} onChange={(value) => setField("ruleVersion", value)} />
-              <Field label="适用日期" value={active.fields.ruleDate ?? ""} onChange={(value) => setField("ruleDate", value)} />
-              <Field label="情景碳价 元/tCO₂e" value={active.fields.carbonPrice ?? ""} onChange={(value) => setField("carbonPrice", value)} />
-              <Field label="价格日期" value={active.fields.priceDate ?? ""} onChange={(value) => setField("priceDate", value)} />
-            </div>
-            <p className="pm-note">直接与间接排放分开记录。此处为内部辅助测算，不构成欧盟官方申报。</p>
-          </section>
-
-          <section className="pm-section">
-            <div className="pm-section-head">
-              <h4>活动数据与排放因子</h4>
-              <button className="ghost-button small" type="button" onClick={() => update({ rows: [...active.rows, newRow(GROUP_OPTIONS.cbam[0])] })}><Plus size={15} /> 添加数据行</button>
-            </div>
-            {active.rows.map((row, index) => {
-              const result = rows.find((item) => item.row.id === row.id);
-              return <article className="pm-row" key={row.id}>
-                <div className="pm-row-head"><strong>数据行 {index + 1}</strong><button className="icon-button danger" type="button" title="删除数据行" aria-label="删除数据行" onClick={() => update({ rows: active.rows.filter((item) => item.id !== row.id) })}><Trash2 size={15} /></button></div>
+            {step === 2 && (kind === "park"
+              ? <section className="pm-section pm-section-first">
+                <h4>园区基线</h4>
                 <div className="pm-grid">
-                  <Field label="活动 / 排放源名称" value={row.name} onChange={(value) => setRow(row.id, { name: value })} />
-                  <label className="pm-field"><span>类别</span><select value={row.group} onChange={(event) => setRow(row.id, { group: event.target.value })}>{GROUP_OPTIONS.cbam.map((group) => <option key={group}>{group}</option>)}</select></label>
-                  <Field label="活动数据" value={row.amount} onChange={(value) => setRow(row.id, { amount: value })} />
-                  <Field label="活动单位" value={row.unit} onChange={(value) => setRow(row.id, { unit: value })} />
-                  <Field label="排放因子 kgCO₂e/单位" value={row.factor} onChange={(value) => setRow(row.id, { factor: value })} />
-                  <Field label="因子分母单位" value={row.factorUnit} onChange={(value) => setRow(row.id, { factorUnit: value })} />
-                  <Field label="因子来源" value={row.factorSource} onChange={(value) => setRow(row.id, { factorSource: value })} />
-                  <Field label="因子适用年度" value={row.factorYear} onChange={(value) => setRow(row.id, { factorYear: value })} />
-                  <Field label="适用地区" value={row.factorRegion} onChange={(value) => setRow(row.id, { factorRegion: value })} />
-                  <Field label="来源版本" value={row.factorVersion} onChange={(value) => setRow(row.id, { factorVersion: value })} />
-                  <label className="pm-field"><span>数据性质</span><select value={row.dataKind} onChange={(event) => setRow(row.id, { dataKind: event.target.value as ActivityRow["dataKind"] })}>{Object.entries(DATA_KIND_NAMES).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
-                  <Field label="凭证编号或说明" value={row.evidence} onChange={(value) => setRow(row.id, { evidence: value })} />
+                  <Field label="基线外购电量 kWh" value={active.fields.electricity ?? ""} onChange={(value) => setField("electricity", value)} />
+                  <Field label="电力因子 kgCO₂e/kWh" value={active.fields.factor ?? ""} onChange={(value) => setField("factor", value)} />
+                  <Field label="电力因子来源" value={active.fields.factorSource ?? ""} onChange={(value) => setField("factorSource", value)} />
+                  <Field label="因子适用年度" value={active.fields.factorYear ?? ""} onChange={(value) => setField("factorYear", value)} />
                 </div>
-                {result?.error ? <p className="pm-error">{result.error}</p> : result && result.value !== null ? <p className="pm-formula">{result.formula}</p> : null}
-              </article>;
-            })}
-          </section>
+                <details className="flow-detail"><summary>查看填写说明</summary><p className="pm-note">基线排放 = 基线外购电量 × 电力因子；所有电量统一使用 kWh。</p></details>
+              </section>
+              : <section className="pm-section pm-section-first">
+                <h4>CBAM 适用信息</h4>
+                <div className="pm-grid">
+                  <Field label="出口产品 / 类别" value={active.fields.product ?? ""} onChange={(value) => setField("product", value)} />
+                  <Field label="适用欧盟规则版本" value={active.fields.ruleVersion ?? ""} onChange={(value) => setField("ruleVersion", value)} />
+                  <Field label="适用日期" value={active.fields.ruleDate ?? ""} onChange={(value) => setField("ruleDate", value)} />
+                  <Field label="情景碳价 元/tCO₂e" value={active.fields.carbonPrice ?? ""} onChange={(value) => setField("carbonPrice", value)} />
+                  <Field label="价格日期" value={active.fields.priceDate ?? ""} onChange={(value) => setField("priceDate", value)} />
+                </div>
+                <details className="flow-detail"><summary>查看填写说明</summary><p className="pm-note">情景碳价只用于内部成本测算；直接与间接排放分开记录，此处不构成欧盟官方申报。</p></details>
+              </section>)}
 
-          <section className="pm-section pm-results">
-            <h4>测算结果</h4>
-            <div className="pm-metrics">
-              <div><span>排放汇总</span><strong>{fmt(rowTotal)} tCO₂e</strong></div>
-              <div><span>直接排放</span><strong>{fmt(groupTotal("直接排放"))} tCO₂e</strong></div>
-              <div><span>间接排放</span><strong>{fmt(groupTotal("间接排放"))} tCO₂e</strong></div>
-              <div><span>成本情景（碳价 × 排放）</span><strong>{fmt(cost)} 元</strong></div>
+            {step === 3 && (kind === "park"
+              ? <section className="pm-section pm-section-first">
+                <h4>减排措施</h4>
+                <div className="pm-grid">
+                  <Field label="节能改造节电量 kWh" value={active.fields.retrofit ?? ""} onChange={(value) => setField("retrofit", value)} />
+                  <Field label="光伏自用电量 kWh" value={active.fields.solar ?? ""} onChange={(value) => setField("solar", value)} />
+                  <Field label="绿电替代电量 kWh" value={active.fields.green ?? ""} onChange={(value) => setField("green", value)} />
+                  <Field label="购电价格 元/kWh" value={active.fields.price ?? ""} onChange={(value) => setField("price", value)} />
+                  <Field label="方案投资额 元" value={active.fields.investment ?? ""} onChange={(value) => setField("investment", value)} />
+                </div>
+                <details className="flow-detail"><summary>查看填写说明</summary><p className="pm-note">三项措施按互不重叠的电量填写，合计不超过基线外购电量；年度节省电费 = 减排电量 × 购电价格。</p></details>
+              </section>
+              : <section className="pm-section pm-section-first">
+                <div className="pm-section-head">
+                  <h4>活动数据与排放因子</h4>
+                  <button className="ghost-button small" type="button" onClick={() => update({ rows: [...active.rows, newRow(GROUP_OPTIONS.cbam[0])] })}><Plus size={15} /> 添加数据行</button>
+                </div>
+                {active.rows.map((row, index) => {
+                  const result = rows.find((item) => item.row.id === row.id);
+                  return <article className="pm-row" key={row.id}>
+                    <div className="pm-row-head"><strong>数据行 {index + 1}</strong><button className="icon-button danger" type="button" title="删除数据行" aria-label="删除数据行" onClick={() => update({ rows: active.rows.filter((item) => item.id !== row.id) })}><Trash2 size={15} /></button></div>
+                    <div className="pm-grid">
+                      <Field label="活动 / 排放源名称" value={row.name} onChange={(value) => setRow(row.id, { name: value })} />
+                      <label className="pm-field"><span>类别</span><select value={row.group} onChange={(event) => setRow(row.id, { group: event.target.value })}>{GROUP_OPTIONS.cbam.map((group) => <option key={group}>{group}</option>)}</select></label>
+                      <Field label="活动数据" value={row.amount} onChange={(value) => setRow(row.id, { amount: value })} />
+                      <Field label="活动单位" value={row.unit} onChange={(value) => setRow(row.id, { unit: value })} />
+                      <Field label="排放因子 kgCO₂e/单位" value={row.factor} onChange={(value) => setRow(row.id, { factor: value })} />
+                      <Field label="因子分母单位" value={row.factorUnit} onChange={(value) => setRow(row.id, { factorUnit: value })} />
+                      <Field label="因子来源" value={row.factorSource} onChange={(value) => setRow(row.id, { factorSource: value })} />
+                      <Field label="因子适用年度" value={row.factorYear} onChange={(value) => setRow(row.id, { factorYear: value })} />
+                      <Field label="适用地区" value={row.factorRegion} onChange={(value) => setRow(row.id, { factorRegion: value })} />
+                      <Field label="来源版本" value={row.factorVersion} onChange={(value) => setRow(row.id, { factorVersion: value })} />
+                      <label className="pm-field"><span>数据性质</span><select value={row.dataKind} onChange={(event) => setRow(row.id, { dataKind: event.target.value as ActivityRow["dataKind"] })}>{Object.entries(DATA_KIND_NAMES).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+                      <Field label="凭证编号或说明" value={row.evidence} onChange={(value) => setRow(row.id, { evidence: value })} />
+                    </div>
+                    {result?.error ? <p className="pm-error">{result.error}</p> : result && result.value !== null ? <p className="pm-formula">{result.formula}</p> : null}
+                  </article>;
+                })}
+                {!active.rows.length && <p className="pm-note">点击「添加数据行」录入出口产品的活动数据与排放因子。</p>}
+              </section>)}
+
+            {step === 4 && <>
+              {kind === "park" && <section className="pm-section pm-section-first pm-results">
+                <h4>测算结果</h4>
+                <div className="pm-metrics">
+                  <div><span>基线排放</span><strong>{fmt(park?.baseline)} tCO₂e</strong></div>
+                  <div><span>方案排放</span><strong>{fmt(park?.scenario)} tCO₂e</strong></div>
+                  <div><span>预计减排</span><strong>{fmt(park?.reduction)} tCO₂e</strong></div>
+                  <div><span>年度节省电费</span><strong>{fmt(park?.annualSaving)} 元</strong></div>
+                  <div><span>方案投资额</span><strong>{fmt(park?.investment)} 元</strong></div>
+                </div>
+                {park?.error ? <p className="pm-error">{park.error}</p> : null}
+                {park && park.baseline !== null && park.scenario !== null ? <div className="pm-bars">
+                  <div><span>基线</span><i style={{ width: "100%" }} /></div>
+                  <div><span>方案</span><i style={{ width: `${park.baseline > 0 ? Math.max(0, park.scenario) / park.baseline * 100 : 0}%` }} /></div>
+                </div> : null}
+              </section>}
+
+              {kind === "cbam" && <section className="pm-section pm-section-first pm-results">
+                <h4>测算结果</h4>
+                <div className="pm-metrics">
+                  <div><span>排放汇总</span><strong>{fmt(rowTotal)} tCO₂e</strong></div>
+                  <div><span>直接排放</span><strong>{fmt(groupTotal("直接排放"))} tCO₂e</strong></div>
+                  <div><span>间接排放</span><strong>{fmt(groupTotal("间接排放"))} tCO₂e</strong></div>
+                  <div><span>成本情景（碳价 × 排放）</span><strong>{fmt(cost)} 元</strong></div>
+                </div>
+                {rows.some((item) => item.error) ? <p className="pm-error">{rows.filter((item) => item.error).length} 条数据尚未通过校验，汇总结果不会发布。</p> : null}
+                {cbamRows.length ? <div className="pm-breakdown">{cbamRows.map((item) => <div key={item.row.id}><span>{item.row.name || "未命名"} · {item.row.group}</span><strong>{fmt(item.value)} tCO₂e</strong><small>{item.formula}</small></div>)}</div> : null}
+              </section>}
+
+              <div className="pm-export">
+                <div>
+                  <strong>导出报告数据</strong>
+                  <p className="pm-foot-note">数据保存在当前浏览器；正式申报、核查或认证前须按适用规则复核。</p>
+                </div>
+                <div className="pm-foot-actions">
+                  <button className="ghost-button small" type="button" onClick={() => excelInput.current?.click()}><Upload size={15} /> 导入 Excel</button>
+                  <input ref={excelInput} type="file" accept=".xlsx" hidden onChange={(event) => { void importExcel(event.target.files?.[0]); event.target.value = ""; }} />
+                  <button className="primary-button small" type="button" onClick={exportExcel}><Download size={15} /> 导出 Excel 报告</button>
+                  <button className="ghost-button small" type="button" onClick={() => exportProjectJson(active)}><Download size={15} /> 备份 JSON</button>
+                </div>
+              </div>
+              {active.history.length ? <details className="pm-history">
+                <summary>历史保存记录（{active.history.length}）</summary>
+                {active.history.map((item) => <p key={item.at}>{new Date(item.at).toLocaleString("zh-CN")} · {item.summary}</p>)}
+              </details> : null}
+            </>}
+
+            <div className="pm-step-foot">
+              <button className="ghost-button small" type="button" disabled={step === 1} onClick={() => setStep(Math.max(1, step - 1))}>上一步</button>
+              <span>第 {step} / {flowSteps.length} 步</span>
+              {step < flowSteps.length
+                ? <button className="primary-button small" type="button" onClick={() => setStep(Math.min(flowSteps.length, step + 1))}>下一步</button>
+                : <button className="primary-button small" type="button" onClick={exportExcel}><Download size={15} /> 导出 Excel 报告</button>}
             </div>
-            {rows.some((item) => item.error) ? <p className="pm-error">{rows.filter((item) => item.error).length} 条数据尚未通过校验，汇总结果不会发布。</p> : null}
-            {cbamRows.length ? <div className="pm-breakdown">{cbamRows.map((item) => <div key={item.row.id}><span>{item.row.name || "未命名"} · {item.row.group}</span><strong>{fmt(item.value)} tCO₂e</strong><small>{item.formula}</small></div>)}</div> : null}
-          </section>
-        </>}
-
-        <div className="pm-foot">
-          <p className="pm-foot-note">数据保存在当前浏览器，与「专项项目 → 实践工具」共用同一本地库；正式申报、核查或认证前须按适用规则复核。</p>
-          <div className="pm-foot-actions">
-            <button className="ghost-button small" type="button" onClick={() => excelInput.current?.click()}><Upload size={15} /> 导入 Excel</button>
-            <input ref={excelInput} type="file" accept=".xlsx" hidden onChange={(event) => { void importExcel(event.target.files?.[0]); event.target.value = ""; }} />
-            <button className="primary-button small" type="button" onClick={exportExcel}><Download size={15} /> 导出 Excel</button>
-            <button className="ghost-button small" type="button" onClick={() => exportProjectJson(active)}><Download size={15} /> 备份 JSON</button>
           </div>
         </div>
-        {active.history.length ? <details className="pm-history">
-          <summary>历史保存记录（{active.history.length}）</summary>
-          {active.history.map((item) => <p key={item.at}>{new Date(item.at).toLocaleString("zh-CN")} · {item.summary}</p>)}
-        </details> : null}
       </>}
   </div>;
 }

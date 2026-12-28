@@ -75,10 +75,15 @@ export function AccountingGuidance({ mode, onBack, onHome }: { mode: Mode; onBac
           <p>{selected.summary}</p>
           <h3>这一步要做什么</h3><p>{selected.action}</p>
           <h3>完成后得到什么</h3><p>{selected.output}</p>
-          <h3>{mode === "regional" ? "准备资料" : "模板填写项与资料"}</h3>
-          <ul className="accounting-worklist">{checklist.prepare.map((item) => <li key={item}>{item}</li>)}</ul>
-          <h3>逐项核对</h3>
-          <ul className="accounting-worklist">{checklist.check.map((item) => <li key={item}>{item}</li>)}</ul>
+          <details className="flow-detail flow-detail-card">
+            <summary>查看{mode === "regional" ? "准备资料" : "模板填写项与资料"}及逐项核对清单（{checklist.prepare.length + checklist.check.length} 项）</summary>
+            <h3>{mode === "regional" ? "准备资料" : "模板填写项与资料"}</h3>
+            <ul className="accounting-worklist">{checklist.prepare.map((item) => <li key={item}>{item}</li>)}</ul>
+            <h3>逐项核对</h3>
+            <ul className="accounting-worklist">{checklist.check.map((item) => <li key={item}>{item}</li>)}</ul>
+          </details>
+          <details className="flow-detail flow-detail-card accounting-case-fold">
+            <summary>展开案例分析填写模板（可选练习，自动保存在本机）</summary>
           <section className="accounting-case-form" aria-label="案例分析填写模板">
             <h3>案例分析填写模板</h3>
             <p>按当前步骤填写练习稿，内容自动保存在当前浏览器；正式报告仍在项目工作台中编写。</p>
@@ -89,8 +94,11 @@ export function AccountingGuidance({ mode, onBack, onHome }: { mode: Mode; onBac
             </div>
             {caseFields.map((field) => <label className="accounting-case-field" key={field.key}><span>{field.label}</span><small>{field.hint}</small><textarea rows={3} value={caseStep[field.key]} onChange={(event) => updateStep(field.key, event.target.value)} placeholder="待填写" /></label>)}
           </section>
-          <h3>逐项查看依据</h3>
-          <ul className="accounting-indicators">{selected.indicators.map((item) => <li key={item.label}><a href={item.url} target="_blank" rel="noopener noreferrer"><span><strong>{item.label}</strong><small>{item.source}</small></span><ExternalLink size={16} aria-hidden="true" /></a></li>)}</ul>
+          </details>
+          <details className="flow-detail flow-detail-card">
+            <summary>查看每一步的官方依据来源（{selected.indicators.length} 项）</summary>
+            <ul className="accounting-indicators">{selected.indicators.map((item) => <li key={item.label}><a href={item.url} target="_blank" rel="noopener noreferrer"><span><strong>{item.label}</strong><small>{item.source}</small></span><ExternalLink size={16} aria-hidden="true" /></a></li>)}</ul>
+          </details>
           <div className="accounting-detail-actions"><button type="button" className="ghost-button small" onClick={() => void copyLink()}>{copied ? "已复制当前步骤链接" : "复制当前步骤链接"}</button>{selectedIndex < steps.length - 1 && <button type="button" className="primary-button small" onClick={() => navigate(steps[selectedIndex + 1].id)}>下一步</button>}</div>
         </section>
       </div>

@@ -318,7 +318,8 @@ function StepVerdict({ project, data, calc, updateData, updateInfo, onNext }: {
         </section>
       )}
 
-      <Card title="四行业纳入范围速览" note="来源：环办气候函〔2026〕32号及四行业现行核算与报告指南。">
+      <details className="flow-detail flow-detail-card">
+        <summary>查看四行业纳入范围速览（来源：环办气候函〔2026〕32号及四行业现行指南）</summary>
         <div className="table-scroll">
           <table className="data-table cets-compact-table">
             <thead><tr><th>行业</th><th>行业分类代码</th><th>纳入范围</th><th>管控温室气体</th><th>现行指南</th></tr></thead>
@@ -338,7 +339,7 @@ function StepVerdict({ project, data, calc, updateData, updateInfo, onNext }: {
             </tbody>
           </table>
         </div>
-      </Card>
+      </details>
     </div>
   );
 }
@@ -364,43 +365,48 @@ function StepGuide({ data, onNext }: { data: CetsData; onNext: () => void }) {
 
       <Card title="核算边界" note="边界以外的设施与排放源不纳入本次核算。">
         <p className="cets-paragraph">{guide.boundary}</p>
+        <details className="flow-detail">
+          <summary>查看排放源识别表（{guide.sources.length} 项）</summary>
+          <div className="table-scroll">
+            <table className="data-table cets-compact-table">
+              <thead><tr><th>排放源</th><th>核算内容</th><th>温室气体</th><th>指南依据</th></tr></thead>
+              <tbody>{guide.sources.map((source) => <tr key={source.name}><td><strong>{source.name}</strong></td><td>{source.desc}</td><td>{source.gas}</td><td>{source.basis}</td></tr>)}</tbody>
+            </table>
+          </div>
+        </details>
       </Card>
 
-      <Card title="排放源识别" note="按指南逐项判断是否属于本次核算边界。">
-        <div className="table-scroll">
-          <table className="data-table cets-compact-table">
-            <thead><tr><th>排放源</th><th>核算内容</th><th>温室气体</th><th>指南依据</th></tr></thead>
-            <tbody>{guide.sources.map((source) => <tr key={source.name}><td><strong>{source.name}</strong></td><td>{source.desc}</td><td>{source.gas}</td><td>{source.basis}</td></tr>)}</tbody>
-          </table>
-        </div>
-      </Card>
-
-      <Card title={`按官方文件逐步操作（${guide.steps.length} 步）`} note="每一步都对应指南章节与下方「填表：活动数据」中的表格。">
-        <ol className="cets-guide-steps">
-          {guide.steps.map((item, index) => (
-            <li key={item.title}>
-              <span>{index + 1}</span>
-              <div><strong>{item.title}</strong><ul>{item.points.map((point) => <li key={point}>{point}</li>)}</ul></div>
-            </li>
-          ))}
-        </ol>
+      <Card title={`按官方文件逐步操作（${guide.steps.length} 步）`} note="每一步都对应指南章节与「填表：活动数据」中的表格。">
+        <details className="flow-detail">
+          <summary>展开查看逐步操作要点（{guide.steps.length} 步）</summary>
+          <ol className="cets-guide-steps">
+            {guide.steps.map((item, index) => (
+              <li key={item.title}>
+                <span>{index + 1}</span>
+                <div><strong>{item.title}</strong><ul>{item.points.map((point) => <li key={point}>{point}</li>)}</ul></div>
+              </li>
+            ))}
+          </ol>
+        </details>
         <div className="cets-guide-actions"><button className="primary-button" onClick={onNext}>下一步：填写基本信息 <ArrowRight size={16} /></button></div>
       </Card>
 
-      <div className="two-column cets-two-column">
-        <Card title="建议留存的支撑材料" note="按指南数据质量控制要求逐项核对。">
-          <div className="check-list">{guide.checklist.map((item) => <div key={item}><span><Check size={15} /></span>{item}</div>)}</div>
+      <details className="flow-detail flow-detail-card">
+        <summary>查看建议留存的支撑材料、年度报告附表与官方来源</summary>
+        <div className="two-column cets-two-column">
+          <Card title="建议留存的支撑材料" note="按指南数据质量控制要求逐项核对。">
+            <div className="check-list">{guide.checklist.map((item) => <div key={item}><span><Check size={15} /></span>{item}</div>)}</div>
+          </Card>
+          <Card title="年度报告附表" note="导出 Word 报告时按以下附表顺序自动生成。">
+            <div className="check-list">{guide.reportTables.map((item) => <div key={item}><span><FileText size={14} /></span>{item}</div>)}</div>
+          </Card>
+        </div>
+        <Card title="官方来源" note="正式填报与核查时以生态环境部官网原文为准。">
+          <ul className="cets-source-links">
+            {sources.map((source) => <li key={source.url + source.name}><a href={source.url} target="_blank" rel="noopener noreferrer">{source.name}{source.code ? `（${source.code}）` : ""} <ExternalLink size={13} /></a>{source.date && <small>{source.date}</small>}</li>)}
+          </ul>
         </Card>
-        <Card title="年度报告附表" note="导出 Word 报告时按以下附表顺序自动生成。">
-          <div className="check-list">{guide.reportTables.map((item) => <div key={item}><span><FileText size={14} /></span>{item}</div>)}</div>
-        </Card>
-      </div>
-
-      <Card title="官方来源" note="正式填报与核查时以生态环境部官网原文为准。">
-        <ul className="cets-source-links">
-          {sources.map((source) => <li key={source.url + source.name}><a href={source.url} target="_blank" rel="noopener noreferrer">{source.name}{source.code ? `（${source.code}）` : ""} <ExternalLink size={13} /></a>{source.date && <small>{source.date}</small>}</li>)}
-        </ul>
-      </Card>
+      </details>
     </div>
   );
 }

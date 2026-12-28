@@ -245,3 +245,69 @@
 .create-target small { color: #75847f; font-size: 11px; line-height: 1.55; }
 .create-target > svg { color: #4b8b7a; flex: none; }
 .create-chooser > div:last-child { display: flex; justify-content: flex-end; }
+
+/* 流程页统一规范：详细说明默认折叠，点击展开 */
+.flow-detail { margin-top: 12px; border: 1px solid #dfe9e4; border-radius: 10px; background: #f9fbfa; }
+.flow-detail > summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 8px; padding: 10px 14px; color: #276153; font-size: 12.5px; font-weight: 700; line-height: 1.5; }
+.flow-detail > summary::-webkit-details-marker { display: none; }
+.flow-detail > summary::before { content: "＋"; flex: none; width: 18px; height: 18px; display: inline-grid; place-items: center; border-radius: 6px; background: #e4f0eb; color: #1c6a5a; font-size: 12px; font-weight: 700; }
+.flow-detail[open] > summary::before { content: "－"; }
+.flow-detail[open] > summary { border-bottom: 1px solid #e3ece8; color: #174f44; }
+.flow-detail > :not(summary) { margin-left: 14px; margin-right: 14px; }
+.flow-detail > :last-child { margin-bottom: 14px; }
+.flow-detail > .content-card { margin: 12px 0 0; border: 0; padding: 0; box-shadow: none; }
+.flow-detail > h3:first-of-type { margin-top: 12px; }
+.flow-detail > .two-column { margin-top: 12px; }
+.flow-detail > .table-scroll { margin-top: 12px; }
+.flow-detail > p { margin-top: 10px; margin-bottom: 0; line-height: 1.75; }
+.flow-detail > p:last-child { margin-bottom: 14px; }
+.flow-detail-card { margin-top: 0; padding: 0; overflow: hidden; }
+.flow-detail-card > :not(summary) { margin-left: 0; margin-right: 0; }
+.flow-detail-card > summary { padding: 13px 16px; font-size: 13px; }
+.flow-detail-card > .content-card { margin: 12px 16px; }
+.flow-detail-card > .two-column { margin: 12px 16px 0; }
+.flow-detail-card > .table-scroll { margin: 12px 16px; }
+.flow-detail-card > p { margin: 12px 16px; }
+.flow-detail-card > h3 { margin: 12px 16px 6px; }
+.flow-detail-card > ul { margin: 0 16px 12px; }
+.accounting-case-fold > .accounting-case-form { margin: 12px 14px; }
+.ccer-points-fold { margin-top: 14px; background: #f6faf8; }
+.ccer-points-fold > summary { padding: 9px 13px; }
+.ccer-points-fold .ccer-points { margin: 0; padding: 12px 14px 14px; }
+.ccer-overview { padding-bottom: 18px; }
+
+/* 造林 PDD：填写大意折叠 */
+.source-pdd-guide > summary { cursor: pointer; font-weight: 700; color: #86641c; font-size: 12.5px; line-height: 1.6; }
+.source-pdd-guide[open] > summary { margin-bottom: 10px; }
+
+/* CBAM / 零碳园区：左侧流程导航 + 右侧步骤 */
+.pm-flow { display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 18px; align-items: start; margin-top: 14px; }
+.pm-flow-rail { position: sticky; top: 14px; display: grid; gap: 6px; padding: 12px; border: 1px solid #dfe9e4; border-radius: 14px; background: #f6faf8; }
+.pm-flow-label { font-size: 10.5px; font-weight: 800; letter-spacing: .06em; color: #6a8a80; margin-bottom: 2px; }
+.pm-flow-rail button { display: flex; align-items: center; gap: 8px; width: 100%; padding: 8px 9px; border: 1px solid transparent; border-radius: 9px; background: transparent; color: #416057; font-size: 12px; text-align: left; cursor: pointer; }
+.pm-flow-rail button > span { flex: none; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; background: #e4efea; color: #326457; font-size: 10.5px; font-weight: 700; }
+.pm-flow-rail button b { font-weight: 600; }
+.pm-flow-rail button:hover { background: #ebf4f0; }
+.pm-flow-rail button.active { background: #176b5b; border-color: #176b5b; color: #fff; }
+.pm-flow-rail button.active > span { background: #ffffff2e; color: #fff; }
+.pm-flow-rail button.active b { font-weight: 700; }
+.pm-flow-note { margin-top: 6px; padding-top: 10px; border-top: 1px dashed #d3e2dc; display: grid; gap: 4px; }
+.pm-flow-note strong { font-size: 10.5px; color: #6a8a80; letter-spacing: .04em; }
+.pm-flow-note span { font-size: 11px; line-height: 1.6; color: #537068; }
+.pm-flow-main { min-width: 0; }
+.pm-step-head h4 { margin: 4px 0 4px; font-size: 17px; color: #173a31; }
+.pm-step-head p { margin: 0; font-size: 12px; line-height: 1.65; color: #5c726a; }
+.pm-section-first { margin-top: 12px; padding-top: 0; border-top: 0; }
+.pm-step-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 18px; padding-top: 14px; border-top: 1px solid #e6efea; }
+.pm-step-foot > span { font-size: 11px; color: #7c8d87; }
+.pm-export { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-top: 16px; padding: 14px 16px; border: 1px solid #dfe9e4; border-radius: 12px; background: #f7faf9; }
+.pm-export strong { display: block; font-size: 13px; color: #1e3d34; margin-bottom: 2px; }
+.pm-export .pm-foot-note { margin: 0; max-width: 420px; }
+.pm-intro-fold { margin-top: 8px; max-width: 820px; }
+.pm-intro-fold > summary { padding: 7px 11px; font-size: 11.5px; }
+.pm-board .pm-intro-fold .pm-intro { margin: 0; padding: 0 12px 10px; }
+@media (max-width: 760px) { .pm-flow { grid-template-columns: 1fr; } .pm-flow-rail { position: static; grid-template-columns: repeat(2, minmax(0, 1fr)); } .pm-flow-note { grid-column: 1 / -1; } }
+
+/* 学习页折叠块内间距 */
+.accounting-step-detail .flow-detail-card > h3 { margin: 12px 0 6px; }
+.accounting-step-detail .flow-detail-card > ul { margin: 0 0 10px; padding-left: 20px; }
