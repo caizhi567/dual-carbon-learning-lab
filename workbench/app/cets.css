@@ -224,3 +224,24 @@
 .cets-report-paper .report-cover h1 { font-size: 31px; max-width: 100%; letter-spacing: -.6px; }
 .cets-report-paper .report-rule { margin-bottom: 58px; }
 .cets-report-paper .report-meta { bottom: 60px; }
+
+/* 首页「新建项目」：五大业务选择弹窗 */
+.modal-card.create-modal { width: min(760px, calc(100vw - 32px)); max-height: calc(100vh - 40px); overflow: auto; }
+.modal-card > div.create-chooser { display: block; }
+.modal-card > .create-chooser > p { margin: 0; color: #71817d; font-size: 13px; line-height: 1.7; }
+.create-chooser h3 { margin: 8px 0 6px; color: #17322b; font-size: 23px; }
+.create-domain-list { display: grid; gap: 10px; margin: 20px 0 22px; }
+.create-domain { border: 1px solid #dfe8e4; border-radius: 14px; padding: 14px 16px; background: #f9fbfa; }
+.create-domain.blue { background: #f6fafc; border-color: #dbe8f0; }
+.create-domain.green { background: #faf9f1; border-color: #e8e2c8; }
+.create-domain-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 9px; }
+.create-domain-head strong { color: #194f44; font-size: 14px; }
+.create-domain-head small { color: #7b8b86; font-size: 11px; }
+.create-domain-targets { display: grid; gap: 8px; }
+.create-target { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; text-align: left; padding: 11px 13px; border: 1px solid #dbe6e2; border-radius: 10px; background: #fff; color: inherit; cursor: pointer; transition: border-color .15s ease, box-shadow .15s ease, transform .15s ease; }
+.create-target:hover { border-color: #7fb0a2; box-shadow: 0 6px 18px #24564614; transform: translateY(-1px); }
+.create-target > span { display: grid; gap: 3px; min-width: 0; }
+.create-target strong { color: #205d4f; font-size: 13px; }
+.create-target small { color: #75847f; font-size: 11px; line-height: 1.55; }
+.create-target > svg { color: #4b8b7a; flex: none; }
+.create-chooser > div:last-child { display: flex; justify-content: flex-end; }

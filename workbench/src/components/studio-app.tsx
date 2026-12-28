@@ -37,10 +37,10 @@ import { AccountingGuidance } from "./accounting-guidance";
 import { RegionalInventoryBoard } from "./regional-inventory-board";
 import { enterpriseFormalProblems } from "@/src/enterprise/template";
 import { isMethodologyRequestCurrent, methodologyPrompt, useMethodologyAnalysis } from "@/src/methodology/guide";
-import { moduleNames, parseProjects, PROJECT_STORAGE_KEY, type PracticeProject } from "../../../lib/practice";
+import { moduleNames, newProject, parseProjects, PROJECT_STORAGE_KEY, type PracticeProject } from "../../../lib/practice";
 import { courseChapters } from "../../../lib/mooc-course";
 import { CoursePracticeBoard } from "./course-practice-board";
-import { loadProjects, saveProjects, type RegionalProject } from "@/src/regional/model";
+import { blankProject, loadProjects, saveProjects, type RegionalProject } from "@/src/regional/model";
 import { LCA_MODELING_URL } from "@/src/product/model";
 import { ProductBoundaryForm, ProductDataTable, ProductHotspots, ProductReportDocument, ProductStartGuide } from "./product-footprint";
 import { ProjectOverview, overviewBusinesses, type OverviewItem } from "./project-overview";
@@ -54,6 +54,23 @@ const kindMeta: Record<ProjectKind, { label: string; short: string; tone: string
   forestry: { label: "林业碳汇", short: "林业碳汇", tone: "green", icon: Trees },
   disclosure: { label: "碳信息披露 / ESG", short: "ESG 披露", tone: "blue", icon: FileText },
 };
+type CreateTarget = ProjectKind | "cbam" | "park" | "regional";
+const createTargetMeta: Record<CreateTarget, { label: string; desc: string; tone: string; placeholder: string }> = {
+  emission: { label: "组织碳排放核算", tone: "teal", desc: "全国碳市场发电、钢铁、水泥、铝冶炼四行业：先判定是否纳入，再按官方指南逐步填表、计算并出排放报告。", placeholder: "例如：某发电企业 2026 年度温室气体排放报告" },
+  product: { label: "产品碳足迹核算", tone: "blue", desc: "按生命周期阶段、功能单位与热点识别，核算单位产品碳排放。", placeholder: "例如：某产品碳足迹核算" },
+  forestry: { label: "林业碳汇", tone: "green", desc: "造林碳汇项目小班数据与碳汇量核算。", placeholder: "例如：某造林碳汇项目" },
+  disclosure: { label: "ESG 信息披露", tone: "blue", desc: "填写披露内容、关联已有核算结果，导出 Word 草稿。", placeholder: "例如：某公司 2026 年度碳信息披露" },
+  cbam: { label: "CBAM 欧盟", tone: "blue", desc: "按出口产品记录直接与间接排放，做成本情景测算。", placeholder: "例如：某出口产品 CBAM 测算" },
+  park: { label: "零碳园区", tone: "green", desc: "填园区基线与节能、光伏、绿电措施，测算减排与节省电费。", placeholder: "例如：某园区零碳建设方案" },
+  regional: { label: "区域级别温室气体清单", tone: "teal", desc: "五大领域可填工作表，自动汇总 CO₂e 与关键类别，可导出 Excel。", placeholder: "例如：某省 2025 年温室气体清单" },
+};
+const createChooserGroups: Array<{ id: string; title: string; note: string; tone: string; targets: CreateTarget[] }> = [
+  { id: "asset", title: "01 碳资产管理", note: "碳配额资产（CEA）· 碳减排资产（CCER）", tone: "teal", targets: ["emission", "product"] },
+  { id: "cbam", title: "02 CBAM 欧盟", note: "出口产品范围与嵌入排放测算", tone: "blue", targets: ["cbam"] },
+  { id: "esg", title: "03 ESG 信息披露", note: "披露草稿、关联核算与证据", tone: "blue", targets: ["disclosure"] },
+  { id: "park", title: "04 零碳园区", note: "园区基线与减排方案测算", tone: "green", targets: ["park"] },
+  { id: "regional", title: "05 区域级别温室气体清单", note: "五大领域清单与关键类别分析", tone: "teal", targets: ["regional"] },
+];
 const stepList = [
   ["项目概况", Home], ["边界设定", ShieldCheck], ["数据录入", Database], ["参数与因子", Settings2],
   ["核算结果", Gauge], ["结果分析", BookOpen], ["图表中心", BarChart3], ["情景分析", LineChartIcon],
@@ -147,7 +164,8 @@ function TopBrand({ compact = false }: { compact?: boolean }) {
 
 function Dashboard({ initialExpandedDomain, onOpenLearning, onOpenRegional }: { initialExpandedDomain: number | null; onOpenLearning: (mode: "regional" | "organization") => void; onOpenRegional: (tab: "learn" | "project", projectId?: string) => void }) {
   const { projects, openProject, addProject, deleteProject, importProject, setScreen } = useProjectStore();
-  const [creating, setCreating] = useState<ProjectKind | null>(null);
+  const [creating, setCreating] = useState<CreateTarget | null>(null);
+  const [createOpen, setCreateOpen] = useState(false);
   const [name, setName] = useState("");
   const [expandedDomains, setExpandedDomains] = useState(() => Array.from({ length: 5 }, (_, index) => index === initialExpandedDomain));
   const [overviewVersion, setOverviewVersion] = useState(0);
@@ -172,9 +190,44 @@ function Dashboard({ initialExpandedDomain, onOpenLearning, onOpenRegional }: { 
   const toggleDomain = (target: number) => setExpandedDomains((current) => current.map((expanded, index) => index === target ? !expanded : expanded));
   const openLearning = onOpenLearning;
 
+  function openCreate(target?: CreateTarget) {
+    setCreating(target ?? null);
+    setName("");
+    setCreateOpen(true);
+  }
+  function closeCreator() {
+    setCreateOpen(false);
+    setCreating(null);
+    setName("");
+  }
   async function create() {
     if (!creating || !name.trim()) return;
-    await addProject(createBlankProject(creating, name.trim()));
+    const target = creating;
+    const trimmed = name.trim();
+    if (target === "emission" || target === "product" || target === "forestry" || target === "disclosure") {
+      closeCreator();
+      await addProject(createBlankProject(target, trimmed));
+      return;
+    }
+    if (target === "cbam" || target === "park") {
+      const fresh = newProject(target);
+      fresh.name = trimmed;
+      try {
+        const all = parseProjects(window.localStorage.getItem(PROJECT_STORAGE_KEY));
+        window.localStorage.setItem(PROJECT_STORAGE_KEY, JSON.stringify([fresh, ...all.filter((item) => item.id !== fresh.id)]));
+      } catch { /* 存储不可用时仍可进入工作台 */ }
+      closeCreator();
+      setOverviewVersion((value) => value + 1);
+      openPracticeModuleProject(target, fresh.id);
+      return;
+    }
+    const fresh = blankProject();
+    fresh.name = trimmed;
+    fresh.year = String(new Date().getFullYear());
+    try { saveProjects([fresh, ...loadProjects()]); } catch { /* 存储不可用时仍可进入工作台 */ }
+    closeCreator();
+    setOverviewVersion((value) => value + 1);
+    onOpenRegional("project", fresh.id);
   }
   async function importFile(file?: File) {
     if (!file) return;
@@ -221,12 +274,15 @@ function Dashboard({ initialExpandedDomain, onOpenLearning, onOpenRegional }: { 
           <div className="asset-group-head"><span className="asset-badge quota">碳配额资产（CEA）</span><p>政府分配的排放额度，核心是企业碳排放核算：先把组织（企业）自身排放算清楚，再看产品碳足迹。</p></div>
           <h4 className="domain-subheading">组织（企业）碳排放</h4>
           <div className="kind-grid">
-            <button className="kind-card teal" type="button" onClick={() => openLearning("organization")}>
+            <article className="kind-card teal">
               <span className="kind-icon"><Gauge /></span>
-              <strong>企业碳排放核算</strong>
-              <p>按组织边界核算 Scope 1 / 2 / 3 排放，先学 8 步编制流程，再新建核算项目并出报告。</p>
-              <span>进入组织核算 <ChevronRight size={16} /></span>
-            </button>
+              <strong>企业碳排放核算（全国碳市场）</strong>
+              <p>发电、钢铁、水泥、铝冶炼四行业：先判定是否纳入（年度直接排放 2.6 万吨 CO₂e 门槛），纳入的按最新官方指南逐步填表、计算并直接出报告；未纳入的先空着。</p>
+              <div className="kind-card-actions">
+                <button type="button" onClick={() => openCreate("emission")}>新建组织核算项目 <ChevronRight size={16} /></button>
+                <button type="button" className="kind-card-link" onClick={() => openLearning("organization")}>8 步编制流程 <ChevronRight size={16} /></button>
+              </div>
+            </article>
             <button className="kind-card teal" type="button" onClick={() => setScreen("diagnosis")}>
               <span className="kind-icon"><ShieldCheck /></span>
               <strong>企业碳管理成熟度诊断</strong>
@@ -236,7 +292,7 @@ function Dashboard({ initialExpandedDomain, onOpenLearning, onOpenRegional }: { 
           </div>
           <h4 className="domain-subheading">产品碳足迹</h4>
           <div className="kind-grid">
-            <button className="kind-card blue" type="button" onClick={() => { setCreating("product"); setName(""); }}>
+            <button className="kind-card blue" type="button" onClick={() => openCreate("product")}>
               <span className="kind-icon"><FileBarChart /></span>
               <strong>产品碳足迹核算</strong>
               <p>按生命周期阶段、功能单位与热点识别，核算单位产品碳排放。</p>
@@ -280,7 +336,7 @@ function Dashboard({ initialExpandedDomain, onOpenLearning, onOpenRegional }: { 
       title: "03 ESG 信息披露",
       note: "通用披露草稿、关联已有核算结果和证据来源",
       body: <div className="kind-grid">
-        <button className={`kind-card ${kindMeta.disclosure.tone}`} type="button" onClick={() => { setCreating("disclosure"); setName(""); }}>
+        <button className={`kind-card ${kindMeta.disclosure.tone}`} type="button" onClick={() => openCreate("disclosure")}>
           <span className="kind-icon"><FileText /></span>
           <strong>{kindMeta.disclosure.label}</strong>
           <p>填写披露内容并导出 Word 草稿，可关联已有企业核算结果。</p>
@@ -370,7 +426,7 @@ function Dashboard({ initialExpandedDomain, onOpenLearning, onOpenRegional }: { 
   return <main className="dashboard-shell">
     <header className="dashboard-header"><TopBrand /><nav><button onClick={() => setScreen("factors")}>排放因子库</button><button onClick={() => setScreen("species")}>树种参数库</button><button className="ghost-button" onClick={() => fileRef.current?.click()}><Upload size={16} /> 导入项目</button><input ref={fileRef} type="file" accept=".json" hidden onChange={(e) => void importFile(e.target.files?.[0])} /></nav></header>
     <section className="hero-panel">
-      <div><span className="eyebrow">CARBON WORKSPACE · LOCAL-FIRST</span><h1>把双碳业务，<br /><em>一步步算清楚、写出来。</em></h1><p>Carbon Report Studio 是一个覆盖碳核算、碳资产与碳披露的工作台：可按全国碳市场最新官方指南，完成发电、钢铁、水泥、铝冶炼四行业组织碳排放核算并导出排放报告；也可开发 CCER 项目、编制造林碳汇 PDD、核算产品碳足迹、应对 CBAM、起草 ESG 披露、建设零碳园区和区域温室气体清单。已开放模块可直接填写、自动计算并导出 Word / Excel，项目数据保存在当前浏览器。</p><div className="hero-actions"><button className="primary-button" onClick={() => { setCreating("emission"); setName(""); }}><Plus size={18} /> 新建组织核算项目</button><a className="ghost-button" href="#project-overview"><FolderOpen size={17} /> 项目情况</a></div></div>
+      <div><span className="eyebrow">CARBON WORKSPACE · LOCAL-FIRST</span><h1>把双碳业务，<br /><em>一步步算清楚、写出来。</em></h1><p>Carbon Report Studio 是一个覆盖碳核算、碳资产与碳披露的工作台：可按全国碳市场最新官方指南，完成发电、钢铁、水泥、铝冶炼四行业组织碳排放核算并导出排放报告；也可开发 CCER 项目、编制造林碳汇 PDD、核算产品碳足迹、应对 CBAM、起草 ESG 披露、建设零碳园区和区域温室气体清单。已开放模块可直接填写、自动计算并导出 Word / Excel，项目数据保存在当前浏览器。</p><div className="hero-actions"><button className="primary-button" onClick={() => openCreate()}><Plus size={18} /> 新建项目</button><a className="ghost-button" href="#project-overview"><FolderOpen size={17} /> 项目情况</a></div></div>
       <div className="hero-stat-card"><span>项目情况总览</span><strong>{overviewItems.length}</strong><p>个可继续编辑的项目</p><div>{overviewBusinesses.map((business) => <div key={business.index}><i className={`dot ${business.tone === "teal" ? "" : business.tone}`} />{business.short}<b>{countByBusiness(business.index)}</b></div>)}</div></div>
     </section>
     <section className="dashboard-section daily-briefing"><div><span className="eyebrow">DAILY BRIEFING</span><h2>每日双碳资讯与工作点</h2><p>每天 9:00 在 Codex 对话中接收最新简报；工作台提供权威来源入口，正式判断以原文和项目适用范围为准。</p></div><div className="daily-briefing-links"><a href="https://www.mee.gov.cn/ywgz/ydqhbh/wsqtkz/index.shtml" target="_blank" rel="noopener noreferrer">生态环境部 · 气候政策 ↗</a><a href="https://www.ndrc.gov.cn/xwdt/tzgg/" target="_blank" rel="noopener noreferrer">国家发展改革委 · 通知 ↗</a><a href="https://taxation-customs.ec.europa.eu/carbon-border-adjustment-mechanism_en" target="_blank" rel="noopener noreferrer">欧盟委员会 · CBAM ↗</a><a href="https://kjs.mof.gov.cn/zt/qykcxplzz/kcxplzz/" target="_blank" rel="noopener noreferrer">财政部 · 可持续披露 ↗</a></div></section>
@@ -381,7 +437,31 @@ function Dashboard({ initialExpandedDomain, onOpenLearning, onOpenRegional }: { 
       </section>)}
     </div></section>
     <ProjectOverview items={overviewItems} onGoDomain={goToDomain} />
-    {creating && <div className="modal-backdrop" onMouseDown={() => setCreating(null)}><div className="modal-card" onMouseDown={(e) => e.stopPropagation()}><span className={`project-icon ${creating}`}>{creating === "forestry" ? <Trees /> : creating === "product" ? <FileBarChart /> : creating === "disclosure" ? <FileText /> : <Gauge />}</span><h3>新建{kindMeta[creating].label}项目</h3><p>先给项目一个清晰名称，其他信息可在工作台中逐步补充。</p><label>项目名称<input autoFocus value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === "Enter" && void create()} placeholder="例如：某制造企业 2026 年碳排放报告" /></label><div><button className="ghost-button" onClick={() => setCreating(null)}>取消</button><button className="primary-button" disabled={!name.trim()} onClick={() => void create()}>创建并进入</button></div></div></div>}
+    {createOpen && <div className="modal-backdrop" onMouseDown={closeCreator}><div className={`modal-card${creating ? "" : " create-modal"}`} onMouseDown={(e) => e.stopPropagation()}>
+      {creating ? <>
+        <span className={`project-icon ${createTargetMeta[creating].tone === "teal" ? "" : createTargetMeta[creating].tone}`}>{creating === "forestry" ? <Trees /> : creating === "product" || creating === "cbam" ? <FileBarChart /> : creating === "disclosure" ? <FileText /> : creating === "park" ? <Home /> : creating === "regional" ? <MapPinned /> : <Gauge />}</span>
+        <h3>新建{createTargetMeta[creating].label}项目</h3>
+        <p>先给项目一个清晰名称，其他信息可在工作台中逐步补充。</p>
+        <label>项目名称<input autoFocus value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === "Enter" && void create()} placeholder={createTargetMeta[creating].placeholder} /></label>
+        <div><button className="ghost-button" onClick={() => { setCreating(null); setName(""); }}>返回选择业务</button><button className="primary-button" disabled={!name.trim()} onClick={() => void create()}>创建并进入</button></div>
+      </> : <div className="create-chooser">
+        <span className="eyebrow">NEW PROJECT · 五大业务</span>
+        <h3>新建项目</h3>
+        <p>从下方五大业务中选择一项，建立对应的项目并直接进入工作台；项目会同时汇总到「项目情况」。</p>
+        <div className="create-domain-list">
+          {createChooserGroups.map((group) => <div key={group.id} className={`create-domain ${group.tone}`}>
+            <div className="create-domain-head"><strong>{group.title}</strong><small>{group.note}</small></div>
+            <div className="create-domain-targets">
+              {group.targets.map((target) => <button key={target} type="button" className="create-target" onClick={() => { setCreating(target); setName(""); }}>
+                <span><strong>{createTargetMeta[target].label}</strong><small>{createTargetMeta[target].desc}</small></span>
+                <ChevronRight size={16} />
+              </button>)}
+            </div>
+          </div>)}
+        </div>
+        <div><button className="ghost-button" onClick={closeCreator}>取消</button></div>
+      </div>}
+    </div></div>}
   </main>;
 }
 
