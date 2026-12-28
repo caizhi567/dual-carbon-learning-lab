@@ -10,6 +10,7 @@
     "build": "npm run build:workbench && vinext build",
     "build:workbench": "vite build --config vite.workbench.config.ts",
     "build:standalone": "vite build --config vite.standalone.config.ts",
+    "build:pages": "npm run build:workbench && vite build --config vite.standalone.config.ts --base=/dual-carbon-learning-lab/ && node scripts/prepare-pages.mjs",
     "start": "vinext start",
     "test": "npm run build && npm run build:standalone && node --test tests/*.test.mjs",
     "lint": "eslint . --ignore-pattern dist --ignore-pattern standalone-dist --ignore-pattern work --ignore-pattern .next",

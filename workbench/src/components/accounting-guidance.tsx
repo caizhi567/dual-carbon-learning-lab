@@ -11,7 +11,7 @@ type Mode = "regional" | "organization";
 function stepUrl(mode: Mode, step?: string) {
   const query = new URLSearchParams({ learn: mode });
   if (step) query.set("step", step);
-  return `/workbench-app/index.html?${query.toString()}`;
+  return `index.html?${query.toString()}`;
 }
 
 export function AccountingGuidance({ mode, onBack, onHome }: { mode: Mode; onBack: () => void; onHome: () => void }) {

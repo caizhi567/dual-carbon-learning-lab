@@ -6,7 +6,7 @@ const workbench = fileURLToPath(new URL("./workbench/", import.meta.url));
 
 export default defineConfig({
   root: workbench,
-  base: "/workbench-app/",
+  base: "./",
   publicDir: fileURLToPath(new URL("./workbench/public/", import.meta.url)),
   resolve: { alias: { "@": workbench } },
   plugins: [react()],

@@ -79,7 +79,7 @@ export function ForestryToolkitBoard({ initialTab = "layers", onBack, onHome }: 
 
   function switchTab(next: ToolkitTab) {
     setTab(next);
-    window.history.replaceState(null, "", `/workbench-app/index.html?toolkit=${next}`);
+    window.history.replaceState(null, "", `index.html?toolkit=${next}`);
   }
 
   return <main className="library-shell ft-shell">
