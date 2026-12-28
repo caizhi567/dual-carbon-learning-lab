@@ -83,32 +83,81 @@
 .ccer-field-card.selected .ccer-field-no { background: #174f46; color: #fff; }
 .ccer-field-desc { margin: 10px 0 0; padding: 10px 12px; border-radius: 9px; background: #f4f8f6; border: 1px solid #e0eae6; font-size: 12px; line-height: 1.7; color: #3c554d; }
 
-.ccer-cond-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-.ccer-cond { display: flex; gap: 11px; align-items: flex-start; padding: 12px 13px; border: 1px solid #e2eae7; border-left: 3px solid #cfdcd7; border-radius: 10px; background: #fcfdfd; }
+.ccer-cond-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 7px; }
+.ccer-cond { display: block; padding: 0; border: 1px solid #e2eae7; border-left: 3px solid #cfdcd7; border-radius: 10px; background: #fcfdfd; overflow: hidden; }
 .ccer-cond.pass { border-left-color: #2f8a74; background: #f6fbf9; }
 .ccer-cond.fail { border-left-color: #c8574a; background: #fdf7f6; }
 .ccer-cond.pending { border-left-color: #d6a53b; background: #fdfbf4; }
-.ccer-cond-icon { flex: none; width: 24px; height: 24px; display: grid; place-content: center; border-radius: 50%; margin-top: 1px; }
+.ccer-cond-toggle { width: 100%; display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: 8px; padding: 9px 11px; border: 0; background: transparent; text-align: left; cursor: pointer; font: inherit; }
+.ccer-cond-toggle:hover { background: #ffffff8c; }
+.ccer-cond-toggle > strong { font-size: 12.5px; color: #173f39; line-height: 1.45; font-weight: 700; }
+.ccer-cond-icon { flex: none; width: 24px; height: 24px; display: grid; place-content: center; border-radius: 50%; }
 .ccer-cond.pass .ccer-cond-icon { background: #e0f2ec; color: #1d7a65; }
 .ccer-cond.fail .ccer-cond-icon { background: #f8e3e0; color: #b3453a; }
 .ccer-cond.pending .ccer-cond-icon { background: #f7eed7; color: #98701d; }
-.ccer-cond-body { flex: 1; min-width: 0; }
-.ccer-cond-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.ccer-cond-head strong { font-size: 12.5px; color: #173f39; line-height: 1.45; }
-.ccer-cond-body p { margin: 4px 0 0; font-size: 11.5px; line-height: 1.65; color: #5b6f69; }
-.ccer-cond-body small { display: block; margin-top: 5px; font-size: 11px; line-height: 1.55; color: #34584e; }
-.ccer-cond.fail .ccer-cond-body small { color: #a13f34; }
-.ccer-cond.pending .ccer-cond-body small { color: #82621f; }
+.ccer-cond-caret { color: #8b9c97; transition: transform .18s ease; }
+.ccer-cond.open .ccer-cond-caret { transform: rotate(180deg); }
+.ccer-cond-detail { padding: 0 12px 12px 43px; }
+.ccer-cond-detail p { margin: 0; font-size: 11.5px; line-height: 1.7; color: #5b6f69; }
+.ccer-cond-detail small { display: block; margin-top: 5px; font-size: 11px; line-height: 1.55; color: #34584e; }
+.ccer-cond.fail .ccer-cond-detail small { color: #a13f34; }
+.ccer-cond.pending .ccer-cond-detail small { color: #82621f; }
+.ccer-cond-detail .ccer-answer { margin-top: 9px; }
 .ccer-pill { display: inline-flex; align-items: center; gap: 3px; padding: 2px 8px; border-radius: 999px; font-size: 10px; font-weight: 800; white-space: nowrap; }
 .ccer-pill.pass { color: #1d7a65; background: #e0f2ec; }
 .ccer-pill.fail { color: #b3453a; background: #f8e3e0; }
 .ccer-pill.pending { color: #8a6516; background: #f7eed7; }
 .ccer-answer { flex: none; display: inline-flex; padding: 2px; border: 1px solid #d8e4e0; border-radius: 8px; background: #fff; align-self: center; }
-.ccer-answer button { border: 0; background: transparent; color: #5f736d; font-size: 11px; font-weight: 700; padding: 5px 9px; border-radius: 6px; cursor: pointer; white-space: nowrap; }
+.ccer-answer button { border: 0; background: transparent; color: #5f736d; font-size: 11px; font-weight: 700; padding: 5px 11px; border-radius: 6px; cursor: pointer; white-space: nowrap; }
 .ccer-answer button:hover { background: #f0f5f3; }
 .ccer-answer button.selected.yes { background: #1d7a65; color: #fff; }
 .ccer-answer button.selected.no { background: #b3453a; color: #fff; }
 .ccer-answer button.selected.unsure { background: #b98a25; color: #fff; }
+
+/* ===== 第 1 步：左侧领域与方法学、右侧折叠式准入确认 ===== */
+.ccer-split { display: grid; grid-template-columns: minmax(0, 1fr) 368px; gap: 18px; align-items: start; }
+.ccer-split-main { min-width: 0; }
+.ccer-split-main > .ccer-field-block { margin-top: 0; }
+.ccer-split .ccer-field-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.ccer-methods-inline { margin-top: 22px; padding-top: 20px; border-top: 1px solid #e1ebe7; }
+.ccer-methods-inline > header { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.ccer-methods-inline > header > div { min-width: 0; }
+.ccer-methods-inline h2 { margin: 4px 0 8px; font-size: 18px; color: #173f39; line-height: 1.4; }
+.ccer-methods-inline > header p { margin: 0 0 14px; max-width: 760px; font-size: 12.5px; line-height: 1.7; color: #566a63; }
+.ccer-methods-inline > header > a { flex: none; text-decoration: none; }
+.ccer-methods-inline .ccer-next-hint { margin-top: 14px; }
+
+.ccer-confirm { position: sticky; top: 16px; align-self: start; max-height: calc(100vh - 32px); overflow-y: auto; scrollbar-color: #b7cdc6 transparent; padding: 16px 15px 15px; border: 1px solid #dbe7e4; border-radius: 14px; background: #f8fbfa; scrollbar-width: thin; }
+.ccer-confirm-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+.ccer-confirm-head .eyebrow { margin-bottom: 3px; }
+.ccer-confirm-head h3 { margin: 0; font-size: 16px; color: #173f39; }
+.ccer-confirm-toggle { flex: none; border: 1px solid #cfdfd9; border-radius: 999px; background: #fff; color: #35665b; font-size: 10.5px; font-weight: 700; padding: 5px 10px; cursor: pointer; white-space: nowrap; }
+.ccer-confirm-toggle:hover { border-color: #8bb6a9; }
+.ccer-confirm-hint { margin: 7px 0 10px; font-size: 11px; line-height: 1.6; color: #6c807a; }
+.ccer-confirm-summary { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+.ccer-confirm-summary span { display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 999px; font-size: 10.5px; font-weight: 800; }
+.ccer-confirm-summary .pass { color: #1d7a65; background: #e0f2ec; }
+.ccer-confirm-summary .pending { color: #8a6516; background: #f7eed7; }
+.ccer-confirm-summary .fail { color: #b3453a; background: #f8e3e0; }
+.ccer-cond-group + .ccer-cond-group { margin-top: 14px; }
+.ccer-cond-group .ccer-block-head { margin-bottom: 7px; align-items: flex-start; }
+.ccer-cond-group .ccer-block-head h3 { font-size: 12.5px; line-height: 1.45; }
+.ccer-cond-group .ccer-block-head small { flex: none; padding-top: 1px; white-space: nowrap; }
+.ccer-confirm .ccer-result { margin-top: 14px; padding: 13px; border-radius: 11px; }
+.ccer-result-kicker { display: block; margin-bottom: 2px; font-size: 9.5px; font-weight: 800; letter-spacing: .6px; color: #7d918b; }
+.ccer-result-compact .ccer-result-main { gap: 10px; }
+.ccer-result-compact .ccer-result-main strong { font-size: 13.5px; line-height: 1.45; }
+.ccer-result-compact .ccer-result-main p { font-size: 10.5px; line-height: 1.55; }
+.ccer-result-compact .ccer-result-icon { width: 30px; height: 30px; }
+.ccer-result-compact .ccer-result-list, .ccer-result-compact .ccer-result-details { margin-top: 10px; padding-top: 10px; }
+.ccer-result-compact .ccer-result-details summary { font-size: 11.5px; }
+
+/* 各方法学配套 PDD 编制入口（附 3 / 附 4 模板） */
+.ccer-method-pdd { margin-top: 13px; padding: 12px 14px; border-radius: 10px; background: #f1f7f5; border: 1px solid #cfe3db; display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: space-between; }
+.ccer-method-pdd > div:first-child { display: flex; gap: 9px; align-items: flex-start; color: #1d6858; min-width: 240px; flex: 1; }
+.ccer-method-pdd strong { display: block; font-size: 12.5px; color: #174f46; }
+.ccer-method-pdd small { display: block; margin-top: 2px; font-size: 11px; line-height: 1.55; color: #567a72; }
+.ccer-method-pdd > div:last-child { display: flex; flex-wrap: wrap; gap: 7px; }
 
 .ccer-result { margin-top: 20px; padding: 16px 18px; border-radius: 12px; border: 1px solid #dce7e3; background: #f7faf9; }
 .ccer-result.pass { border-color: #b9dccf; background: #eff8f4; }
@@ -196,18 +245,23 @@
 @media (max-width: 1180px) {
   .ccer-basic-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .ccer-field-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .ccer-split { grid-template-columns: 1fr; }
+  .ccer-confirm { position: static; max-height: none; overflow: visible; }
+  .ccer-split-main > .ccer-field-block { margin-bottom: 18px; }
 }
 @media (max-width: 980px) {
   .ccer-flow .workspace-body { grid-template-columns: 1fr; }
   .ccer-flow .step-rail { position: static; height: auto; }
-  .ccer-field-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ccer-field-grid, .ccer-split .ccer-field-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .ccer-record-grid, .ccer-guide-grid { grid-template-columns: 1fr; }
-  .ccer-cond { flex-wrap: wrap; }
-  .ccer-answer { margin-left: 35px; }
+  .ccer-cond-detail { padding-left: 12px; }
+  .ccer-methods-inline > header { flex-direction: column; }
+  .ccer-genpdd-cover { grid-template-columns: 1fr; }
 }
 @media (max-width: 620px) {
-  .ccer-basic-grid, .ccer-field-grid { grid-template-columns: 1fr; }
+  .ccer-basic-grid, .ccer-field-grid, .ccer-split .ccer-field-grid { grid-template-columns: 1fr; }
   .ccer-topbar { flex-wrap: wrap; height: auto; padding: 12px 16px; gap: 8px; }
+  .ccer-genpdd-name { width: 100%; max-width: none; }
 }
 
 /* ===== 首页 CCER 单一入口卡片 ===== */
@@ -219,6 +273,7 @@
 
 /* ===== 第 2 步 方法学与设计文件（内嵌 PDD / 方法学指南 / 碳层模板） ===== */
 .ccer-worktabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 0 0 14px; }
+.ccer-worktabs.cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .ccer-worktab { display: flex; gap: 12px; align-items: flex-start; text-align: left; padding: 14px 15px; border: 1px solid #dce7e3; border-radius: 13px; background: #fff; cursor: pointer; transition: .16s; }
 .ccer-worktab:hover { border-color: #9fc4b8; transform: translateY(-1px); }
 .ccer-worktab.active { border-color: #174f46; background: #f1f8f5; box-shadow: inset 0 0 0 1px #174f46; }
@@ -288,3 +343,45 @@
   .ccer-embed-head { flex-direction: column; }
   .ccer-embed-head-actions { justify-content: flex-start; }
 }
+
+/* ===== 通用 PDD 编制台（附 3 避免、减少排放类 / 附 4 林业和其他碳汇类型模板） ===== */
+.ccer-genpdd { display: grid; gap: 12px; }
+.ccer-genpdd-meta { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px 16px; }
+.ccer-genpdd-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.ccer-genpdd-tag { display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 999px; font-size: 10.5px; font-weight: 700; color: #56706a; background: #eef4f2; border: 1px solid #dbe8e4; }
+.ccer-genpdd-tag.strong { color: #6b571a; background: #f6f1dc; border-color: #e9dfbd; }
+.ccer-genpdd-progress { display: flex; align-items: center; gap: 9px; min-width: 210px; }
+.ccer-genpdd-bar { flex: 1; height: 6px; border-radius: 999px; background: #e3ece9; overflow: hidden; min-width: 110px; }
+.ccer-genpdd-bar > span { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #2f8a74, #7bc7ae); transition: width .25s ease; }
+.ccer-genpdd-progress small { flex: none; font-size: 11px; font-weight: 700; color: #4d6d65; }
+.ccer-genpdd-about { border: 1px solid #e1ebe7; border-radius: 10px; background: #f7faf9; padding: 9px 12px; }
+.ccer-genpdd-about summary { cursor: pointer; font-size: 11.5px; font-weight: 700; color: #35665b; }
+.ccer-genpdd-about p { margin: 8px 0 0; font-size: 12px; line-height: 1.75; color: #4a605a; }
+.ccer-genpdd-name { width: 240px; max-width: 46vw; height: 34px; padding: 0 10px; border: 1px solid #d5e1db; border-radius: 8px; background: #fff; font: inherit; font-size: 12px; color: #24483e; outline: none; }
+.ccer-genpdd-name:focus { border-color: #4d8c7d; box-shadow: 0 0 0 3px #4d8c7d1c; }
+.ccer-genpdd-confirm { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; color: #8a5a16; }
+.ccer-genpdd-confirm .ghost-button.danger { color: #b3453a; border-color: #e3bdb7; }
+.ccer-pdd-stepnav em { font-style: normal; font-size: 9.5px; font-weight: 700; color: #7d918b; margin-left: 2px; }
+.ccer-pdd-stepnav button.active em { color: #cfe2dd; }
+.ccer-genpdd-cover { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 14px; padding: 16px; border: 1px solid #dfe8e5; border-radius: 12px; background: #fbfdfc; }
+.ccer-genpdd-cover label { display: grid; gap: 6px; align-content: start; }
+.ccer-genpdd-cover label.wide { grid-column: 1 / -1; }
+.ccer-genpdd-cover label > span { display: flex; align-items: center; gap: 6px; font-size: 11.5px; font-weight: 700; color: #3d544e; }
+.ccer-genpdd-ok { display: inline-flex; align-items: center; gap: 2px; font-style: normal; font-size: 9.5px; font-weight: 700; color: #1d7a65; background: #e0f2ec; border-radius: 999px; padding: 1px 6px; }
+.ccer-genpdd-cover input { width: 100%; height: 38px; padding: 0 11px; border: 1px solid #d3e0da; border-radius: 8px; background: #fff; color: #29483e; font: inherit; font-size: 12.5px; outline: none; }
+.ccer-genpdd-cover input:focus { border-color: #4d8c7d; box-shadow: 0 0 0 3px #4d8c7d1c; }
+.ccer-genpdd-sections { display: grid; gap: 12px; }
+.ccer-genpdd-sec { padding: 14px 16px 15px; border: 1px solid #dfe8e5; border-radius: 12px; background: #fff; }
+.ccer-genpdd-sec.filled { border-color: #bcdbcf; background: #fbfefd; }
+.ccer-genpdd-sec > header { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 6px; }
+.ccer-genpdd-sec > header > div { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
+.ccer-genpdd-sec code { font-size: 10.5px; font-weight: 800; color: #88711e; background: #f6f1dc; border-radius: 6px; padding: 2px 7px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; white-space: nowrap; }
+.ccer-genpdd-sec strong { font-size: 13.5px; color: #173f39; line-height: 1.45; }
+.ccer-genpdd-state { flex: none; display: inline-flex; align-items: center; gap: 3px; padding: 2px 8px; border-radius: 999px; font-size: 10px; font-weight: 800; color: #8a6516; background: #f7eed7; }
+.ccer-genpdd-state.done { color: #1d7a65; background: #e0f2ec; }
+.ccer-genpdd-prompt { margin: 0 0 9px; font-size: 11.5px; line-height: 1.7; color: #637872; }
+.ccer-genpdd-sec textarea { width: 100%; min-height: 76px; padding: 10px 11px; border: 1px solid #d3e0da; border-radius: 9px; background: #fff; color: #29483e; font: inherit; font-size: 12.5px; line-height: 1.7; resize: vertical; outline: none; box-sizing: border-box; }
+.ccer-genpdd-sec textarea:focus { border-color: #4d8c7d; box-shadow: 0 0 0 3px #4d8c7d1c; }
+.ccer-genpdd-foot { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; padding-top: 4px; }
+.ccer-genpdd-foot > span { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; color: #71827e; }
+.ccer-genpdd-foot .ghost-button:disabled { opacity: .4; cursor: not-allowed; }
