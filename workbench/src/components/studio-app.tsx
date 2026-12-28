@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowLeft, BarChart3, BookOpen, Check, ChevronDown, ChevronRight, CircleAlert, Database,
   Download, ExternalLink, FileBarChart, FileText, FolderOpen, Trees, Gauge, Home, Leaf, MapPinned,
-  LineChart as LineChartIcon, Plus, Save, Settings2, ShieldCheck, Sparkles, Trash2, Upload,
+  LineChart as LineChartIcon, ListChecks, Plus, Save, Settings2, ShieldCheck, Sparkles, Trash2, Upload,
 } from "lucide-react";
 import { Bar, BarChart, CartesianGrid, Cell, Legend, Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { calculateEmissions, calculateProduct, calculateScenario } from "@/src/calculation/emission";
@@ -45,6 +45,7 @@ import { LCA_MODELING_URL } from "@/src/product/model";
 import { ProductBoundaryForm, ProductDataTable, ProductHotspots, ProductReportDocument, ProductStartGuide } from "./product-footprint";
 import { ProjectOverview, overviewBusinesses, type OverviewItem } from "./project-overview";
 import { ForestryToolkitBoard, type ToolkitTab } from "./forestry-toolkit-board";
+import { CcerFlowBoard } from "./ccer-flow-board";
 
 const kindMeta: Record<ProjectKind, { label: string; short: string; tone: string; icon: typeof Leaf }> = {
   emission: { label: "组织碳排放核算", short: "组织核算", tone: "teal", icon: Gauge },
@@ -96,6 +97,7 @@ export function StudioApp() {
     const requestedMode = params.get("learn");
     const requestedRegional = params.get("regional");
     const requestedToolkit = params.get("toolkit");
+    if (params.get("ccer") === "flow") store.setScreen("ccer-flow");
     if (requestedToolkit === "layers" || requestedToolkit === "calc" || requestedToolkit === "guide" || requestedToolkit === "pdd") {
       setToolkitTab(requestedToolkit);
       store.setScreen("forestry-toolkit");
@@ -128,6 +130,8 @@ export function StudioApp() {
   }} />;
   if (store.screen === "diagnosis") return <DiagnosisBoard onBack={() => store.setScreen("dashboard")} />;
   if (store.screen === "methodology") return <MethodologyBoard onBack={() => store.setScreen("dashboard")} />;
+  if (store.screen === "ccer-flow") return <CcerFlowBoard onBack={() => { window.history.replaceState(null, "", `${workbenchPath}#enterprise-carbon-section`); store.setScreen("dashboard"); }} onOpenMethodology={() => { window.history.replaceState(null, "", workbenchPath); store.setScreen("methodology"); }} onOpenForestryToolkit={(tab) => { setToolkitTab(tab); window.history.replaceState(null, "", `${workbenchPath}?toolkit=${tab}`); store.setScreen("forestry-toolkit"); }} />;
+
   if (store.screen === "accounting") return <AccountingGuidance mode={learningMode} onBack={() => { setReturnDomain(0); window.history.replaceState(null, "", `${workbenchPath}#enterprise-carbon-section`); store.setScreen("dashboard"); }} onHome={() => { setReturnDomain(null); window.history.replaceState(null, "", workbenchPath); store.setScreen("dashboard"); }} />;
   if (store.screen === "regional") return <RegionalInventoryBoard initialTab={regionalTab} initialProjectId={regionalProjectId} onBack={() => { setReturnDomain(4); window.history.replaceState(null, "", `${workbenchPath}#regional-section`); store.setScreen("dashboard"); }} onHome={() => { setRegionalProjectId(null); setReturnDomain(null); window.history.replaceState(null, "", workbenchPath); store.setScreen("dashboard"); }} />;
   if (store.screen === "forestry-toolkit") return <ForestryToolkitBoard initialTab={toolkitTab} onBack={() => { setReturnDomain(0); window.history.replaceState(null, "", `${workbenchPath}#enterprise-carbon-section`); store.setScreen("dashboard"); }} onHome={() => { setReturnDomain(null); setToolkitTab("layers"); window.history.replaceState(null, "", workbenchPath); store.setScreen("dashboard"); }} />;
@@ -243,6 +247,12 @@ function Dashboard({ initialExpandedDomain, onOpenLearning, onOpenRegional, onOp
           <div className="asset-group-head"><span className="asset-badge reduction">碳减排资产（CCER）</span><p>企业通过减排项目挣得的核证自愿减排量，核心是方法学与项目开发。</p></div>
           <h4 className="domain-subheading">方法学与项目</h4>
           <div className="kind-grid">
+            <button className="kind-card green ccer-entry" type="button" onClick={() => { window.history.replaceState(null, "", `${workbenchPath}?ccer=flow`); setScreen("ccer-flow"); }}>
+              <span className="kind-icon"><ListChecks /></span>
+              <strong>CCER 项目开发流程</strong>
+              <p>先选 16 个专业领域，按项目 6 项条件与减排量 5 项条件判断能否开展；再选对应方法学，官网下载原文与分析指南，按十步流程推进并查看进度。</p>
+              <span>开始准入判断与开发流程 <ChevronRight size={16} /></span>
+            </button>
             <button className="kind-card green" type="button" onClick={() => setScreen("methodology")}>
               <span className="kind-icon"><BookOpen /></span>
               <strong>方法学分析指南</strong>
@@ -545,7 +555,30 @@ function ActivityTable({ project, update }: EditorProps) {
 
 function ForestryTable({ project, update }: EditorProps) {
   const setRow = (index: number, key: keyof ForestrySubcompartment, value: unknown) => update((p) => ({ ...p, forestry: p.forestry.map((row, i) => i === index ? { ...row, [key]: value } : row) }));
-  return <Card title="林业小班台账" note="面积、蓄积量与树种参数共同决定碳库变化；演示参数仅用于功能验证。" action={<button className="primary-button small" onClick={() => update((p) => ({ ...p, forestry: [...p.forestry, blankForest()] }))}><Plus size={16} /> 添加小班</button>}><div className="table-scroll"><table className="data-table forest-table"><thead><tr><th>林班</th><th>小班</th><th>面积 ha</th><th>树种</th><th>造林年</th><th>蓄积 m³/ha</th><th>BEF</th><th>根茎比</th><th>木材密度</th><th>含碳率</th><th>缓冲</th><th /></tr></thead><tbody>{project.forestry.map((row, i) => <tr key={row.id}><td><input value={row.forestUnit} onChange={(e) => setRow(i, "forestUnit", e.target.value)} /></td><td><input value={row.code} onChange={(e) => setRow(i, "code", e.target.value)} /></td><td><input type="number" value={row.areaHa} onChange={(e) => setRow(i, "areaHa", Number(e.target.value))} /></td><td><input value={row.species} onChange={(e) => setRow(i, "species", e.target.value)} /></td><td><input type="number" value={row.plantingYear} onChange={(e) => setRow(i, "plantingYear", Number(e.target.value))} /></td><td><input type="number" value={row.stockM3Ha} onChange={(e) => setRow(i, "stockM3Ha", Number(e.target.value))} /></td><td><input type="number" step="any" value={row.bef} onChange={(e) => setRow(i, "bef", Number(e.target.value))} /></td><td><input type="number" step="any" value={row.rootShootRatio} onChange={(e) => setRow(i, "rootShootRatio", Number(e.target.value))} /></td><td><input type="number" step="any" value={row.woodDensityTPerM3} onChange={(e) => setRow(i, "woodDensityTPerM3", Number(e.target.value))} /></td><td><input type="number" step="any" value={row.carbonFraction} onChange={(e) => setRow(i, "carbonFraction", Number(e.target.value))} /></td><td><input type="number" step="any" value={row.bufferRate} onChange={(e) => setRow(i, "bufferRate", Number(e.target.value))} /></td><td><button className="icon-button danger" onClick={() => update((p) => ({ ...p, forestry: p.forestry.filter((_, x) => x !== i) }))}><Trash2 size={15} /></button></td></tr>)}</tbody></table>{!project.forestry.length && <EmptyRows text="尚无小班数据。添加小班后即可计算碳汇量。" />}</div></Card>;
+  return <Card title="林业小班台账" note="面积、蓄积量与树种参数共同决定碳库变化；演示参数仅用于功能验证。" action={<button className="primary-button small" onClick={() => update((p) => ({ ...p, forestry: [...p.forestry, blankForest()] }))}><Plus size={16} /> 添加小班</button>}>
+    <div className="table-scroll">
+      <table className="data-table forest-table">
+        <thead><tr><th>林班</th><th>小班</th><th>面积 ha</th><th>树种</th><th>造林年</th><th>蓄积 m³/ha</th><th>BEF</th><th>根茎比</th><th>木材密度</th><th>含碳率</th><th>缓冲</th><th /></tr></thead>
+        <tbody>
+          {project.forestry.map((row, i) => <tr key={row.id}>
+            <td><input value={row.forestUnit} onChange={(e) => setRow(i, "forestUnit", e.target.value)} /></td>
+            <td><input value={row.code} onChange={(e) => setRow(i, "code", e.target.value)} /></td>
+            <td><input type="number" value={row.areaHa} onChange={(e) => setRow(i, "areaHa", Number(e.target.value))} /></td>
+            <td><input value={row.species} onChange={(e) => setRow(i, "species", e.target.value)} /></td>
+            <td><input type="number" value={row.plantingYear} onChange={(e) => setRow(i, "plantingYear", Number(e.target.value))} /></td>
+            <td><input type="number" value={row.stockM3Ha} onChange={(e) => setRow(i, "stockM3Ha", Number(e.target.value))} /></td>
+            <td><input type="number" step="any" value={row.bef} onChange={(e) => setRow(i, "bef", Number(e.target.value))} /></td>
+            <td><input type="number" step="any" value={row.rootShootRatio} onChange={(e) => setRow(i, "rootShootRatio", Number(e.target.value))} /></td>
+            <td><input type="number" step="any" value={row.woodDensityTPerM3} onChange={(e) => setRow(i, "woodDensityTPerM3", Number(e.target.value))} /></td>
+            <td><input type="number" step="any" value={row.carbonFraction} onChange={(e) => setRow(i, "carbonFraction", Number(e.target.value))} /></td>
+            <td><input type="number" step="any" value={row.bufferRate} onChange={(e) => setRow(i, "bufferRate", Number(e.target.value))} /></td>
+            <td><button className="icon-button danger" onClick={() => update((p) => ({ ...p, forestry: p.forestry.filter((_, x) => x !== i) }))}><Trash2 size={15} /></button></td>
+          </tr>)}
+        </tbody>
+      </table>
+      {!project.forestry.length && <EmptyRows text="尚无小班数据。添加小班后即可计算碳汇量。" />}
+    </div>
+  </Card>;
 }
 
 function ParameterReview({ project, update }: EditorProps) {
@@ -620,7 +653,23 @@ function ExportCenter({ project, onLocateIssue }: { project: CarbonProject; onLo
   const formatNote = isProduct
     ? "按《碳资产管理》3.4 节与 ISO 14067 结构生成产品碳足迹报告：功能单位、系统边界、清单分析、碳足迹计算（表 3-40 口径）、结果解释、改进建议与附录。草稿中【待填写】【待核实】及教学示例内容会明确标注。"
     : "建议先导出 JSON 作为项目备份。Word 报告可继续编辑，PDF 用于定稿预览。";
-  return <div className={`export-layout ${project.kind === "forestry" ? "ccer-export-layout" : ""}`}><div className="export-preview">{preview}</div><aside className="export-panel"><div className="score-ring"><strong>{completeness(project)}</strong><span>报告完整度</span></div>{(unverified || errors.length > 0 || formalBlocked) && <div className="export-warning"><CircleAlert /><div><strong>{project.kind === "forestry" ? "正式 PDD 导出受限" : isProduct ? "导出前请复核" : "正式文件导出受限"}</strong><p>{errors.length ? `有 ${errors.length} 项必填错误；` : ""}{unverified ? "包含未核实参数；" : ""}{project.kind === "forestry" && pddChecks.some((check) => check.id === "excel-not-verified") ? "Excel 结果未核实。" : ""}</p></div></div>}<div className="export-buttons"><button onClick={() => exportProjectJson(project)}><FileText />项目备份 JSON</button><button onClick={() => exportProjectCsv(project)}><FileBarChart />数据清单 CSV</button>{project.kind === "forestry" ? <button onClick={() => void exportCcerCalculationWorkbook(project)}><Database />CCER 计算工作簿</button> : <button onClick={() => exportProjectXlsx(project)}><Database />完整工作簿 XLSX</button>}{project.kind === "forestry" ? <><button disabled={blocked || busy !== null} onClick={() => void guarded("draft")}><Download />{busy === "draft" ? "正在生成…" : "PDD 草稿 Word"}</button><button className="primary-export" disabled={formalBlocked || busy !== null} onClick={() => void guarded("formal")}><Download />{busy === "formal" ? "正在生成…" : "正式 PDD Word"}</button></> : <button className="primary-export" disabled={blocked || busy !== null} onClick={() => void guarded("draft")}><Download />{busy === "draft" ? "正在生成…" : isProduct ? "产品碳足迹报告 DOCX" : "可编辑报告 DOCX"}</button>}<button className="primary-export" disabled={blocked || busy !== null} onClick={() => void guarded("pdf")}><Download />{busy === "pdf" ? "正在生成…" : project.kind === "forestry" ? "当前网页预览 PDF" : isProduct ? "导出报告 PDF" : "正式版报告 PDF"}</button></div>{(unverified || errors.length > 0) && <label className="risk-confirm"><input type="checkbox" checked={force} onChange={(e) => setForce(e.target.checked)} /><span>我已了解缺失和示例风险，仅导出带明确标记的草稿文件。</span></label>}<p className="export-note">{formatNote}</p>{isProduct && <a className="product-export-link" href={LCA_MODELING_URL} target="_blank" rel="noopener noreferrer"><ExternalLink size={14} /> 需要生命周期建模？打开在线 LCA 建模平台</a>}</aside></div>;
+  return <div className={`export-layout ${project.kind === "forestry" ? "ccer-export-layout" : ""}`}>
+    <div className="export-preview">{preview}</div>
+    <aside className="export-panel">
+      <div className="score-ring"><strong>{completeness(project)}</strong><span>报告完整度</span></div>
+      {(unverified || errors.length > 0 || formalBlocked) && <div className="export-warning"><CircleAlert /><div><strong>{project.kind === "forestry" ? "正式 PDD 导出受限" : isProduct ? "导出前请复核" : "正式文件导出受限"}</strong><p>{errors.length ? `有 ${errors.length} 项必填错误；` : ""}{unverified ? "包含未核实参数；" : ""}{project.kind === "forestry" && pddChecks.some((check) => check.id === "excel-not-verified") ? "Excel 结果未核实。" : ""}</p></div></div>}
+      <div className="export-buttons">
+        <button onClick={() => exportProjectJson(project)}><FileText />项目备份 JSON</button>
+        <button onClick={() => exportProjectCsv(project)}><FileBarChart />数据清单 CSV</button>
+        {project.kind === "forestry" ? <button onClick={() => void exportCcerCalculationWorkbook(project)}><Database />CCER 计算工作簿</button> : <button onClick={() => exportProjectXlsx(project)}><Database />完整工作簿 XLSX</button>}
+        {project.kind === "forestry" ? <><button disabled={blocked || busy !== null} onClick={() => void guarded("draft")}><Download />{busy === "draft" ? "正在生成…" : "PDD 草稿 Word"}</button><button className="primary-export" disabled={formalBlocked || busy !== null} onClick={() => void guarded("formal")}><Download />{busy === "formal" ? "正在生成…" : "正式 PDD Word"}</button></> : <button className="primary-export" disabled={blocked || busy !== null} onClick={() => void guarded("draft")}><Download />{busy === "draft" ? "正在生成…" : isProduct ? "产品碳足迹报告 DOCX" : "可编辑报告 DOCX"}</button>}
+        <button className="primary-export" disabled={blocked || busy !== null} onClick={() => void guarded("pdf")}><Download />{busy === "pdf" ? "正在生成…" : project.kind === "forestry" ? "当前网页预览 PDF" : isProduct ? "导出报告 PDF" : "正式版报告 PDF"}</button>
+      </div>
+      {(unverified || errors.length > 0) && <label className="risk-confirm"><input type="checkbox" checked={force} onChange={(e) => setForce(e.target.checked)} /><span>我已了解缺失和示例风险，仅导出带明确标记的草稿文件。</span></label>}
+      <p className="export-note">{formatNote}</p>
+      {isProduct && <a className="product-export-link" href={LCA_MODELING_URL} target="_blank" rel="noopener noreferrer"><ExternalLink size={14} /> 需要生命周期建模？打开在线 LCA 建模平台</a>}
+    </aside>
+  </div>;
 }
 
 function LibraryPage({ type }: { type: "factors" | "species" }) {
