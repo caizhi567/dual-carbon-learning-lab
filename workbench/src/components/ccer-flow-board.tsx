@@ -1,15 +1,22 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
-  ArrowLeft, BookOpen, Check, ChevronLeft, ChevronRight, CircleAlert, Download, ExternalLink, Leaf,
-  ListChecks, RotateCcw, Trees, X,
+  ArrowLeft, BookOpen, Check, ChevronLeft, ChevronRight, CircleAlert, Download, ExternalLink, FileText, Layers, Leaf,
+  ListChecks, Plus, RotateCcw, Save, Trees, X,
 } from "lucide-react";
 import {
   CCER_FIELDS, CCER_METHODOLOGIES, FLOW_PHASES, FLOW_STEPS, OFFICIAL_METHODOLOGY_COLUMN, PROJECT_CONDITIONS,
   REDUCTION_CONDITIONS, methodologiesForField, type CcerFlowStep, type CcerMethodology, type ConditionDef,
 } from "@/src/ccer/eligibility";
-import type { ToolkitTab } from "./forestry-toolkit-board";
+import { pddGroups, pddSections } from "@/src/ccer/source-pdd";
+import { createBlankProject } from "@/src/data/demo-projects";
+import { useProjectStore } from "@/src/store/project-store";
+import type { CarbonProject } from "@/src/types/project";
+import { ForestryToolkitBoard, type ToolkitTab } from "./forestry-toolkit-board";
+import { MethodologyBoard } from "./methodology-board";
+import { SourcePddWorkspace } from "./source-pdd-workspace";
+import { WritingAssistPanel } from "./writing-assist";
 
 const STORAGE_KEY = "ccer-flow-progress-v1";
 const START_DATE_MIN = "2012-11-08";
@@ -18,6 +25,7 @@ const FORESTRY_METHODOLOGY_ID = "ccer-14-001-v02";
 
 type Answer = "yes" | "no" | "unsure";
 type Status = "pass" | "fail" | "pending";
+type WorkToolTab = "pdd" | "methodology" | "toolkit";
 
 type FlowState = {
   projectName: string;
@@ -30,7 +38,16 @@ type FlowState = {
   stepNo: number;
   checks: Record<string, boolean>;
   records: Record<string, string>;
+  pddProjectId: string | null;
 };
+
+function pddProgress(project: CarbonProject): string {
+  const content = project.ccer?.sourcePdd;
+  const done = content
+    ? pddSections.filter((section) => content.sections[section.id]?.trim() || content.scans.some((scan) => scan.annex === section.id && scan.pages.length)).length
+    : 0;
+  return `已填 ${done}/${pddSections.length} 节`;
+}
 
 function todayIso(): string {
   const now = new Date();
@@ -41,7 +58,7 @@ function todayIso(): string {
 function createInitialState(): FlowState {
   return {
     projectName: "", fieldId: null, startDate: "", reductionStart: "", applyDate: todayIso(),
-    selectedMethodologyId: null, answers: {}, stepNo: 1, checks: {}, records: {},
+    selectedMethodologyId: null, answers: {}, stepNo: 1, checks: {}, records: {}, pddProjectId: null,
   };
 }
 
@@ -57,6 +74,7 @@ function loadState(): FlowState {
       answers: { ...(parsed.answers ?? {}) },
       checks: { ...(parsed.checks ?? {}) },
       records: { ...(parsed.records ?? {}) },
+      pddProjectId: typeof parsed.pddProjectId === "string" ? parsed.pddProjectId : null,
       stepNo: Math.min(FLOW_STEPS.length, Math.max(1, Number(parsed.stepNo) || 1)),
     };
   } catch {
@@ -198,6 +216,20 @@ export function CcerFlowBoard({ onBack, onOpenMethodology, onOpenForestryToolkit
   const [state, setState] = useState<FlowState>(loadState);
   const [guideOpenId, setGuideOpenId] = useState<string | null>(null);
   const [showReset, setShowReset] = useState(false);
+  const [toolTab, setToolTab] = useState<WorkToolTab>(() => (state.selectedMethodologyId === FORESTRY_METHODOLOGY_ID || state.fieldId === 14 ? "pdd" : "methodology"));
+  const [pddGroupIndex, setPddGroupIndex] = useState(0);
+  const [newPddOpen, setNewPddOpen] = useState(false);
+  const [newPddName, setNewPddName] = useState("");
+  const [pddMessage, setPddMessage] = useState("");
+  const [pddBusy, setPddBusy] = useState(false);
+  const savedStampRef = useRef<string | null>(null);
+
+  const projects = useProjectStore((store) => store.projects);
+  const current = useProjectStore((store) => store.current);
+  const updateCurrent = useProjectStore((store) => store.updateCurrent);
+  const persistCurrent = useProjectStore((store) => store.persistCurrent);
+  const attachProject = useProjectStore((store) => store.attachProject);
+  const setCurrentProject = useProjectStore((store) => store.setCurrent);
 
   useEffect(() => {
     try { window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch { /* 浏览器禁用本地存储时仍可在当前会话使用 */ }
@@ -224,6 +256,36 @@ export function CcerFlowBoard({ onBack, onOpenMethodology, onOpenForestryToolkit
   const doneChecks = FLOW_STEPS.reduce((sum, item) => sum + item.checklist.filter((_, index) => state.checks[`${item.id}:${index}`]).length, 0);
   const percent = totalChecks ? Math.round((doneChecks / totalChecks) * 100) : 0;
   const completedSteps = FLOW_STEPS.filter(isDone).length;
+
+  const forestryProjects = useMemo(() => projects.filter((item) => item.kind === "forestry"), [projects]);
+  const pddProject = useMemo(() => {
+    if (current?.kind === "forestry" && current.id === state.pddProjectId) return current;
+    return forestryProjects.find((item) => item.id === state.pddProjectId) ?? null;
+  }, [current, forestryProjects, state.pddProjectId]);
+
+  // 进入第 2 步或刷新页面后，确保当前编辑对象就是流程记录里的造林碳汇项目
+  useEffect(() => {
+    if (step.no !== 2 || !state.pddProjectId) return;
+    const target = projects.find((item) => item.id === state.pddProjectId && item.kind === "forestry");
+    if (target && current?.id !== target.id) setCurrentProject(target);
+  }, [step.no, state.pddProjectId, projects, current?.id, setCurrentProject]);
+
+  // PDD 修改自动保存到本地项目库（防抖 900ms）
+  useEffect(() => {
+    if (step.no !== 2 || toolTab !== "pdd" || !pddProject) return;
+    if (savedStampRef.current === null) {
+      savedStampRef.current = pddProject.updatedAt;
+      return;
+    }
+    if (savedStampRef.current === pddProject.updatedAt) return;
+    const timer = window.setTimeout(() => {
+      void persistCurrent().then(() => {
+        savedStampRef.current = useProjectStore.getState().current?.updatedAt ?? null;
+        setPddMessage("修改已自动保存到本地项目库");
+      }).catch(() => setPddMessage("自动保存失败，请点击“保存”重试"));
+    }, 900);
+    return () => window.clearTimeout(timer);
+  }, [pddProject, step.no, toolTab, persistCurrent]);
 
   const update = (patch: Partial<FlowState>) => setState((prev) => ({ ...prev, ...patch }));
   const answer = (id: string, value: Answer) => setState((prev) => {
@@ -254,19 +316,100 @@ export function CcerFlowBoard({ onBack, onOpenMethodology, onOpenForestryToolkit
     setState(next);
     setGuideOpenId(null);
     setShowReset(false);
+    setPddGroupIndex(0);
+    setNewPddOpen(false);
+    setPddMessage("");
+    savedStampRef.current = null;
   }
 
-  const forestryReady = state.fieldId === 14 || state.selectedMethodologyId === FORESTRY_METHODOLOGY_ID;
+  function switchTool(next: WorkToolTab) {
+    if (next === toolTab) return;
+    if (toolTab === "pdd" && pddProject) void persistCurrent().catch(() => { /* 自动保存失败时仍保留当前页面数据 */ });
+    setToolTab(next);
+  }
+
+  function goToStep2(tab?: WorkToolTab) {
+    const fallback: WorkToolTab = state.selectedMethodologyId === FORESTRY_METHODOLOGY_ID || state.fieldId === 14 ? "pdd" : "methodology";
+    setToolTab(tab ?? fallback);
+    update({ stepNo: 2 });
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  const updatePdd = (fn: (project: CarbonProject) => CarbonProject) => {
+    updateCurrent(fn);
+    setPddMessage("有未保存的修改，正在自动保存…");
+  };
+
+  async function pickPddProject(id: string) {
+    if (!id || id === pddProject?.id) return;
+    if (pddProject) { try { await persistCurrent(); } catch { /* 继续切换项目 */ } }
+    const target = forestryProjects.find((item) => item.id === id);
+    if (!target) return;
+    setCurrentProject(target);
+    savedStampRef.current = target.updatedAt;
+    setPddMessage("");
+    setPddGroupIndex(0);
+    update({ pddProjectId: id });
+  }
+
+  async function createPddProject() {
+    const name = newPddName.trim() || state.projectName.trim() || "未命名造林碳汇项目";
+    setPddBusy(true);
+    try {
+      if (pddProject) { try { await persistCurrent(); } catch { /* 继续创建项目 */ } }
+      const created = createBlankProject("forestry", name);
+      await attachProject(created);
+      const saved = useProjectStore.getState().current;
+      savedStampRef.current = saved?.updatedAt ?? null;
+      update({ pddProjectId: saved?.id ?? created.id, ...(state.projectName.trim() ? {} : { projectName: name }) });
+      setNewPddName("");
+      setNewPddOpen(false);
+      setPddGroupIndex(0);
+      setPddMessage(`已创建“${name}”，可按 Word 顺序逐节填写 PDD。`);
+    } catch {
+      setPddMessage("创建项目失败，请重试");
+    } finally {
+      setPddBusy(false);
+    }
+  }
+
+  async function savePdd() {
+    if (!pddProject) return;
+    setPddBusy(true);
+    try {
+      await persistCurrent();
+      savedStampRef.current = useProjectStore.getState().current?.updatedAt ?? null;
+      setPddMessage("已保存到本地项目库");
+    } catch {
+      setPddMessage("保存失败，请重试");
+    } finally {
+      setPddBusy(false);
+    }
+  }
+
+  function openPddWorkspace() {
+    if (!pddProject) return;
+    void persistCurrent().catch(() => { /* 忽略保存失败，仍进入工作台 */ }).finally(() => {
+      const store = useProjectStore.getState();
+      store.setStep(pddGroupIndex + 1);
+      store.setScreen("workspace");
+    });
+  }
+
+  async function leaveFlow() {
+    if (pddProject) { try { await persistCurrent(); } catch { /* 保存失败也允许返回 */ } }
+    onBack();
+  }
 
   return <main className="dashboard-shell ccer-flow">
     <header className="dashboard-header ccer-topbar">
       <div className="brand-lockup">
         <span className="ccer-brand-icon"><Leaf size={18} /></span>
-        <div><strong>CCER 项目开发</strong><small>领域准入判断 · 方法学选择 · 开发与交易流程导航</small></div>
+        <div><strong>CCER 项目开发</strong><small>领域准入判断 · 方法学与设计文件 · 开发与交易流程导航</small></div>
       </div>
       <nav>
-        <button className="ghost-button" type="button" onClick={onOpenMethodology}><BookOpen size={16} /> 方法学分析指南</button>
-        <button className="ghost-button" type="button" onClick={onBack}><ArrowLeft size={16} /> 返回工作台</button>
+        <button className="ghost-button" type="button" onClick={() => goToStep2("methodology")}><BookOpen size={16} /> 方法学分析指南</button>
+        <button className="ghost-button" type="button" onClick={() => void leaveFlow()}><ArrowLeft size={16} /> 返回工作台</button>
       </nav>
     </header>
 
@@ -293,7 +436,7 @@ export function CcerFlowBoard({ onBack, onOpenMethodology, onOpenForestryToolkit
               key={item.id}
               type="button"
               className={`ccer-step ${active ? "active" : ""} ${done ? "done" : ""}`}
-              onClick={() => update({ stepNo: item.no })}
+              onClick={() => { if (item.no === 2) goToStep2(); else update({ stepNo: item.no }); }}
               aria-current={active ? "step" : undefined}
             >
               <span>{done ? <Check size={12} /> : item.no}</span>
@@ -447,11 +590,11 @@ export function CcerFlowBoard({ onBack, onOpenMethodology, onOpenForestryToolkit
                   <p className="ccer-method-source">发布通知：<a href={method.noticeUrl} target="_blank" rel="noreferrer">{method.noticeTitle}</a></p>
                   {guideOpen && <GuideSections method={method} />}
                   {isForestry && <div className="ccer-method-forestry">
-                    <div><Trees size={18} /><div><strong>配套工具：造林碳汇项目开发（保留原功能）</strong><small>碳层划分、40 年减排量计算模板、填表说明与 PDD 逐节填写，可直接进入原有工具。</small></div></div>
+                    <div><Trees size={18} /><div><strong>配套工具：造林碳汇 PDD 编制（已内置到第 2 步）</strong><small>进入第 2 步即可按 Word 逐节填写 PDD 并出报告，同时内置碳层划分、40 年减排量计算与方法学分析指南。</small></div></div>
                     <div>
-                      <button type="button" className="ghost-button small" onClick={() => onOpenForestryToolkit("layers")}>碳层划分 / 40 年计算模板</button>
-                      <button type="button" className="ghost-button small" onClick={() => onOpenForestryToolkit("pdd")}>PDD 逐节填写</button>
-                      <button type="button" className="ghost-button small" onClick={() => onOpenForestryToolkit("guide")}>填表说明</button>
+                      <button type="button" className="primary-button small" onClick={() => goToStep2("pdd")}>进入第 2 步：编写 PDD <ChevronRight size={14} /></button>
+                      <button type="button" className="ghost-button small" onClick={() => goToStep2("toolkit")}>碳层划分 / 40 年计算</button>
+                      <button type="button" className="ghost-button small" onClick={() => goToStep2("methodology")}>方法学分析指南</button>
                     </div>
                   </div>}
                 </article>;
@@ -463,27 +606,104 @@ export function CcerFlowBoard({ onBack, onOpenMethodology, onOpenForestryToolkit
                 <strong>已选择：{selectedMethod.code} {selectedMethod.name}</strong>
                 <p>建议先下载官网原文并核对适用条件；确认项目符合方法学后，进入下一步编制项目设计文件（PDD）。</p>
               </div>
-              <button type="button" className="primary-button" onClick={() => update({ stepNo: 2 })}>进入第 2 步：项目设计文件编制 <ChevronRight size={16} /></button>
+              <button type="button" className="primary-button" onClick={() => goToStep2()}>进入第 2 步：方法学与设计文件 <ChevronRight size={16} /></button>
             </div>}
           </article>
         </>}
 
-        {step.no === 2 && forestryReady && <article className="content-card ccer-tools-card">
-          <header>
-            <div>
-              <span className="eyebrow">FORESTRY TOOLKIT</span>
-              <h2>造林碳汇配套工具（原有功能已保留）</h2>
-              <p>若采用 CCER-14-001 造林碳汇方法学，可直接使用本平台原有工具完成碳层划分、40 年减排量计算模板和 PDD 逐节填写，再回到本流程登记进度。</p>
-            </div>
-          </header>
-          <div className="ccer-tool-buttons">
-            <button type="button" className="ghost-button" onClick={() => onOpenForestryToolkit("layers")}><Trees size={15} /> 碳层划分 / 40 年计算模板</button>
-            <button type="button" className="ghost-button" onClick={() => onOpenForestryToolkit("calc")}>40 年减排量自动计算</button>
-            <button type="button" className="ghost-button" onClick={() => onOpenForestryToolkit("guide")}>填表说明与方法学核对</button>
-            <button type="button" className="ghost-button" onClick={() => onOpenForestryToolkit("pdd")}>PDD 逐节填写与范文</button>
-            <button type="button" className="ghost-button" onClick={onOpenMethodology}><BookOpen size={15} /> 方法学分析指南</button>
+        {step.no === 2 && <>
+          <div className="ccer-worktabs" role="tablist" aria-label="方法学与设计文件工作区">
+            <button type="button" role="tab" aria-selected={toolTab === "pdd"} className={`ccer-worktab ${toolTab === "pdd" ? "active" : ""}`} onClick={() => switchTool("pdd")}>
+              <span className="ccer-worktab-icon"><FileText size={19} /></span>
+              <span><strong>造林碳汇 PDD 编制</strong><small>按原 Word 逐节填写：封面 → A–D → 附件 1—6 → 出报告，可导出 Word 草稿或正式版。</small></span>
+            </button>
+            <button type="button" role="tab" aria-selected={toolTab === "methodology"} className={`ccer-worktab ${toolTab === "methodology" ? "active" : ""}`} onClick={() => switchTool("methodology")}>
+              <span className="ccer-worktab-icon"><BookOpen size={19} /></span>
+              <span><strong>方法学分析指南</strong><small>上传方法学 PDF，核对原文、生成可编辑分析指南并导出 Word。</small></span>
+            </button>
+            <button type="button" role="tab" aria-selected={toolTab === "toolkit"} className={`ccer-worktab ${toolTab === "toolkit" ? "active" : ""}`} onClick={() => switchTool("toolkit")}>
+              <span className="ccer-worktab-icon"><Layers size={19} /></span>
+              <span><strong>碳层划分与 40 年计算</strong><small>碳层划分、40 年减排量模板、填表说明与 PDD 范文。</small></span>
+            </button>
           </div>
-        </article>}
+
+          {toolTab === "pdd" && <article className="content-card ccer-embed ccer-pdd-panel">
+            {selectedMethod && selectedMethod.id !== FORESTRY_METHODOLOGY_ID && <p className="ccer-embed-note">当前拟采用方法学为 {selectedMethod.code} {selectedMethod.name}。下方为平台内置的造林碳汇（CCER-14-001）PDD 逐节填写模板，可用于参考 PDD 结构与格式；其他方法学请结合方法学原文与生态环境部发布的 PDD 模板填写。</p>}
+            {pddProject ? <>
+              <div className="ccer-pdd-toolbar">
+                <div>
+                  <span className="ccer-pdd-toolbar-label">当前项目</span>
+                  <select value={pddProject.id} onChange={(event) => void pickPddProject(event.target.value)} aria-label="选择造林碳汇项目">
+                    {!forestryProjects.some((item) => item.id === pddProject.id) && <option value={pddProject.id}>{pddProject.info.name}</option>}
+                    {forestryProjects.map((item) => <option key={item.id} value={item.id}>{item.info.name}</option>)}
+                  </select>
+                  <button type="button" className="ghost-button small" onClick={() => { setNewPddName(state.projectName.trim()); setNewPddOpen((open) => !open); }}><Plus size={14} /> 新建造林碳汇项目</button>
+                </div>
+                <div>
+                  <button type="button" className="ghost-button small" disabled={pddBusy} onClick={() => void savePdd()}><Save size={14} /> {pddBusy ? "处理中…" : "保存"}</button>
+                  <button type="button" className="ghost-button small" onClick={openPddWorkspace}>在完整工作台中打开 <ChevronRight size={14} /></button>
+                </div>
+              </div>
+              {newPddOpen && <div className="ccer-pdd-new">
+                <label><span>新项目名称</span><input value={newPddName} onChange={(event) => setNewPddName(event.target.value)} placeholder="例如：×× 县 10 万亩造林碳汇项目" /></label>
+                <button type="button" className="primary-button small" disabled={pddBusy} onClick={() => void createPddProject()}>创建并开始填写 PDD</button>
+                <button type="button" className="ghost-button small" onClick={() => setNewPddOpen(false)}>取消</button>
+              </div>}
+              <p className="ccer-pdd-status" role="status">{pddMessage || "填写内容会按 Word 顺序进入 PDD 报告；修改会自动保存到当前浏览器的项目库。"}</p>
+              <nav className="ccer-pdd-stepnav" aria-label="造林碳汇 PDD 章节">
+                {pddGroups.map((group, index) => <button key={group.id} type="button" className={index === pddGroupIndex ? "active" : ""} onClick={() => setPddGroupIndex(index)}><b>{index + 1}</b>{group.title}</button>)}
+              </nav>
+              <SourcePddWorkspace project={pddProject} group={pddGroups[pddGroupIndex].id} update={updatePdd} />
+            </> : <div className="ccer-pdd-empty">
+              <div className="ccer-pdd-empty-head">
+                <span className="ccer-worktab-icon"><FileText size={19} /></span>
+                <div>
+                  <strong>按造林碳汇项目设计文件编写 PDD</strong>
+                  <p>选择已有造林碳汇项目继续填写，或新建项目后按原 Word 顺序逐节填写：封面 → A 项目描述 → B 基线与方法学 → C 项目期限 → D 环境影响 → 附件 1—6 → 出报告。</p>
+                </div>
+              </div>
+              {forestryProjects.length > 0 && <div className="ccer-pdd-projects">
+                <span>继续填写已有项目</span>
+                {forestryProjects.map((item) => <button key={item.id} type="button" onClick={() => void pickPddProject(item.id)}><strong>{item.info.name}</strong><small>最近更新 {item.updatedAt.slice(0, 10)} · {pddProgress(item)}</small><ChevronRight size={15} /></button>)}
+              </div>}
+              <div className="ccer-pdd-new static">
+                <label><span>新建造林碳汇项目</span><input value={newPddName} onChange={(event) => setNewPddName(event.target.value)} placeholder={state.projectName.trim() || "例如：×× 县 10 万亩造林碳汇项目"} /></label>
+                <button type="button" className="primary-button" disabled={pddBusy} onClick={() => void createPddProject()}><Plus size={15} /> {pddBusy ? "正在创建…" : "创建并开始填写 PDD"}</button>
+              </div>
+            </div>}
+          </article>}
+
+          {toolTab === "methodology" && <article className="content-card ccer-embed">
+            <div className="ccer-embed-head">
+              <div>
+                <span className="eyebrow">METHODOLOGY ANALYSIS GUIDE</span>
+                <h3>{selectedMethod ? `拟采用方法学：${selectedMethod.code} ${selectedMethod.name}` : "方法学分析指南"}</h3>
+                <p>{selectedMethod
+                  ? <>可先<a href={selectedMethod.noticeUrl} target="_blank" rel="noreferrer">到生态环境部官网下载原文</a>，再上传 PDF 生成逐条拆解的分析指南；也可直接查看下方已保存的指南。</>
+                  : "尚未在准入判断中选择方法学。可直接上传方法学 PDF 生成分析指南，或返回第 1 步先选择所属领域与拟采用方法学。"}</p>
+              </div>
+              <div className="ccer-embed-head-actions">
+                {selectedMethod && <a className="ghost-button small" href={selectedMethod.noticeUrl} target="_blank" rel="noreferrer"><Download size={14} /> 官网原文</a>}
+                <button type="button" className="ghost-button small" onClick={onOpenMethodology}>独立页面打开 <ExternalLink size={14} /></button>
+              </div>
+            </div>
+            <MethodologyBoard embedded />
+          </article>}
+
+          {toolTab === "toolkit" && <article className="content-card ccer-embed">
+            <div className="ccer-embed-head">
+              <div>
+                <span className="eyebrow">FORESTRY TOOLKIT · CCER-14-001-V02</span>
+                <h3>碳层划分 · 40 年减排量计算 · 填表说明 · PDD 范文</h3>
+                <p>沿用原“CCER 造林碳汇项目开发”卡片的全部功能：面积拆分与碳层划分、40 年减排量自动计算与 Excel 导出、填表说明与方法学核对、岚县 PDD 范文。</p>
+              </div>
+              <div className="ccer-embed-head-actions">
+                <button type="button" className="ghost-button small" onClick={() => onOpenForestryToolkit("layers")}>独立页面打开 <ExternalLink size={14} /></button>
+              </div>
+            </div>
+            <ForestryToolkitBoard embedded initialTab="layers" />
+          </article>}
+        </>}
 
         <article className="content-card ccer-checklist-card">
           <header>
@@ -534,10 +754,11 @@ export function CcerFlowBoard({ onBack, onOpenMethodology, onOpenForestryToolkit
           <button type="button" className="ghost-button" disabled={stepIndex === 0} onClick={() => update({ stepNo: Math.max(1, step.no - 1) })}><ChevronLeft size={16} /> 上一步{stepIndex > 0 ? `：${FLOW_STEPS[stepIndex - 1].railTitle}` : ""}</button>
           <span>本流程依据《温室气体自愿减排交易管理办法（试行）》与教材“减排碳资产开发及交易流程”整理，具体以主管部门最新规定为准。</span>
           {stepIndex < FLOW_STEPS.length - 1
-            ? <button type="button" className="primary-button" onClick={() => update({ stepNo: step.no + 1 })}>下一步：{FLOW_STEPS[stepIndex + 1].railTitle} <ChevronRight size={16} /></button>
-            : <button type="button" className="primary-button" onClick={onBack}>完成流程，返回工作台</button>}
+            ? <button type="button" className="primary-button" onClick={() => { if (step.no === 1) goToStep2(); else update({ stepNo: step.no + 1 }); }}>下一步：{FLOW_STEPS[stepIndex + 1].railTitle} <ChevronRight size={16} /></button>
+            : <button type="button" className="primary-button" onClick={() => void leaveFlow()}>完成流程，返回工作台</button>}
         </div>
       </section>
     </div>
+    <WritingAssistPanel />
   </main>;
 }

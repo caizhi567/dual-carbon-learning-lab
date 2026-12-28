@@ -35,7 +35,7 @@ function loadInitialProject(): ToolkitProject {
   return structuredClone(SAMPLE_PROJECT);
 }
 
-export function ForestryToolkitBoard({ initialTab = "layers", onBack, onHome }: { initialTab?: ToolkitTab; onBack: () => void; onHome: () => void }) {
+export function ForestryToolkitBoard({ initialTab = "layers", onBack, onHome, embedded = false }: { initialTab?: ToolkitTab; onBack?: () => void; onHome?: () => void; embedded?: boolean }) {
   const [tab, setTab] = useState<ToolkitTab>(initialTab);
   const [project, setProject] = useState<ToolkitProject>(() => loadInitialProject());
   const [message, setMessage] = useState("");
@@ -79,8 +79,40 @@ export function ForestryToolkitBoard({ initialTab = "layers", onBack, onHome }: 
 
   function switchTab(next: ToolkitTab) {
     setTab(next);
-    window.history.replaceState(null, "", `index.html?toolkit=${next}`);
+    if (!embedded) window.history.replaceState(null, "", `index.html?toolkit=${next}`);
   }
+
+  const hero = <div className="ft-hero">
+    <div className="section-heading">
+      <div>
+        <span className="eyebrow">CCER—14—001—V02 · 造林碳汇</span>
+        <h2>照着模板做：先拆面积，再分碳层，40 年减排量自动出数</h2>
+        <p>模板内容来自《03CCER造林碳汇40年减排量自动计算表.xlsx》《碳层划分方案》《填表说明与方法学核对.html》与《岚县造林碳汇项目 PDD》，把 10 张工作表的能力搬进网页，改一个面积或参数，全链路实时重算。</p>
+      </div>
+      <div className="ft-hero-actions">
+        <button className="ghost-button" onClick={resetSample}><RotateCcw size={15} /> 载入岚县示例</button>
+        <button className="ghost-button" onClick={clearAll}><Trash2 size={15} /> 清空重填</button>
+        <button className="primary-button" onClick={() => exportForestryWorkbook(project, result)}><FileSpreadsheet size={16} /> 导出 40 年计算 Excel</button>
+      </div>
+    </div>
+    {message && <p className="ft-message"><Check size={14} /> {message}</p>}
+  </div>;
+
+  const tabs = <div className="ft-tabs" role="tablist" aria-label="造林碳汇模板四个部分">
+    <button role="tab" aria-selected={tab === "layers"} className={tab === "layers" ? "active" : ""} onClick={() => switchTab("layers")}><Layers size={17} /><span>① 碳层划分</span><small>面积拆分 · 33 个项目 · 8 个碳层</small></button>
+    <button role="tab" aria-selected={tab === "calc"} className={tab === "calc" ? "active" : ""} onClick={() => switchTab("calc")}><Table2 size={17} /><span>② 40 年减排量计算</span><small>附录 A/B/C · 5 张表联动 · 导出 Excel</small></button>
+    <button role="tab" aria-selected={tab === "guide"} className={tab === "guide" ? "active" : ""} onClick={() => switchTab("guide")}><BookOpen size={17} /><span>③ 填表说明与方法学核对</span><small>11 节说明 · 公式核对 · 报审自检</small></button>
+    <button role="tab" aria-selected={tab === "pdd"} className={tab === "pdd" ? "active" : ""} onClick={() => switchTab("pdd")}><FileText size={17} /><span>④ PDD 模板范文</span><small>岚县 PDD · 章节结构 · 写作要点</small></button>
+  </div>;
+
+  const content = <div className="ft-content">
+    {tab === "layers" && <LayersTab project={project} result={result} updateRow={updateRow} addRow={addRow} removeRow={removeRow} onExport={() => exportAreaWorkbook(project, result)} onNext={() => switchTab("calc")} />}
+    {tab === "calc" && <CalcTab project={project} result={result} patchMeta={patchMeta} updateLayer={updateLayer} onExport={() => exportForestryWorkbook(project, result)} onPrev={() => switchTab("layers")} />}
+    {tab === "guide" && <GuideTab result={result} />}
+    {tab === "pdd" && <PddTab />}
+  </div>;
+
+  if (embedded) return <div className="ft-shell ft-embedded">{hero}{tabs}{content}</div>;
 
   return <main className="library-shell ft-shell">
     <header className="dashboard-header ft-header">
@@ -93,36 +125,9 @@ export function ForestryToolkitBoard({ initialTab = "layers", onBack, onHome }: 
         <button className="ghost-button" onClick={onHome}>返回项目中心</button>
       </nav>
     </header>
-
-    <div className="ft-hero">
-      <div className="section-heading">
-        <div>
-          <span className="eyebrow">CCER—14—001—V02 · 造林碳汇</span>
-          <h2>照着模板做：先拆面积，再分碳层，40 年减排量自动出数</h2>
-          <p>模板内容来自《03CCER造林碳汇40年减排量自动计算表.xlsx》《碳层划分方案》《填表说明与方法学核对.html》与《岚县造林碳汇项目 PDD》，把 10 张工作表的能力搬进网页，改一个面积或参数，全链路实时重算。</p>
-        </div>
-        <div className="ft-hero-actions">
-          <button className="ghost-button" onClick={resetSample}><RotateCcw size={15} /> 载入岚县示例</button>
-          <button className="ghost-button" onClick={clearAll}><Trash2 size={15} /> 清空重填</button>
-          <button className="primary-button" onClick={() => exportForestryWorkbook(project, result)}><FileSpreadsheet size={16} /> 导出 40 年计算 Excel</button>
-        </div>
-      </div>
-      {message && <p className="ft-message"><Check size={14} /> {message}</p>}
-    </div>
-
-    <div className="ft-tabs" role="tablist" aria-label="造林碳汇模板四个部分">
-      <button role="tab" aria-selected={tab === "layers"} className={tab === "layers" ? "active" : ""} onClick={() => switchTab("layers")}><Layers size={17} /><span>① 碳层划分</span><small>面积拆分 · 33 个项目 · 8 个碳层</small></button>
-      <button role="tab" aria-selected={tab === "calc"} className={tab === "calc" ? "active" : ""} onClick={() => switchTab("calc")}><Table2 size={17} /><span>② 40 年减排量计算</span><small>附录 A/B/C · 5 张表联动 · 导出 Excel</small></button>
-      <button role="tab" aria-selected={tab === "guide"} className={tab === "guide" ? "active" : ""} onClick={() => switchTab("guide")}><BookOpen size={17} /><span>③ 填表说明与方法学核对</span><small>11 节说明 · 公式核对 · 报审自检</small></button>
-      <button role="tab" aria-selected={tab === "pdd"} className={tab === "pdd" ? "active" : ""} onClick={() => switchTab("pdd")}><FileText size={17} /><span>④ PDD 模板范文</span><small>岚县 PDD · 章节结构 · 写作要点</small></button>
-    </div>
-
-    <div className="ft-content">
-      {tab === "layers" && <LayersTab project={project} result={result} updateRow={updateRow} addRow={addRow} removeRow={removeRow} onExport={() => exportAreaWorkbook(project, result)} onNext={() => switchTab("calc")} />}
-      {tab === "calc" && <CalcTab project={project} result={result} patchMeta={patchMeta} updateLayer={updateLayer} onExport={() => exportForestryWorkbook(project, result)} onPrev={() => switchTab("layers")} />}
-      {tab === "guide" && <GuideTab result={result} />}
-      {tab === "pdd" && <PddTab />}
-    </div>
+    {hero}
+    {tabs}
+    {content}
   </main>;
 }
 

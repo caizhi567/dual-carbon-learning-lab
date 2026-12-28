@@ -137,14 +137,14 @@ export function StudioApp() {
   if (store.screen === "forestry-toolkit") return <ForestryToolkitBoard initialTab={toolkitTab} onBack={() => { setReturnDomain(0); window.history.replaceState(null, "", `${workbenchPath}#enterprise-carbon-section`); store.setScreen("dashboard"); }} onHome={() => { setReturnDomain(null); setToolkitTab("layers"); window.history.replaceState(null, "", workbenchPath); store.setScreen("dashboard"); }} />;
   if (store.screen === "factors" || store.screen === "species") return <LibraryPage type={store.screen} />;
   if (store.screen === "workspace" && store.current) return <Workspace />;
-  return <Dashboard initialExpandedDomain={returnDomain} onOpenToolkit={(tab) => { setToolkitTab(tab); window.history.replaceState(null, "", `${workbenchPath}?toolkit=${tab}`); store.setScreen("forestry-toolkit"); }} onOpenLearning={(mode) => { setLearningMode(mode); window.history.replaceState(null, "", `${workbenchPath}?learn=${mode}`); store.setScreen("accounting"); }} onOpenRegional={(tab, projectId) => { setRegionalTab(tab); setRegionalProjectId(projectId ?? null); window.history.replaceState(null, "", `${workbenchPath}?regional=${tab}${projectId ? `&project=${encodeURIComponent(projectId)}` : ""}`); store.setScreen("regional"); }} />;
+  return <Dashboard initialExpandedDomain={returnDomain} onOpenLearning={(mode) => { setLearningMode(mode); window.history.replaceState(null, "", `${workbenchPath}?learn=${mode}`); store.setScreen("accounting"); }} onOpenRegional={(tab, projectId) => { setRegionalTab(tab); setRegionalProjectId(projectId ?? null); window.history.replaceState(null, "", `${workbenchPath}?regional=${tab}${projectId ? `&project=${encodeURIComponent(projectId)}` : ""}`); store.setScreen("regional"); }} />;
 }
 
 function TopBrand({ compact = false }: { compact?: boolean }) {
   return <div className="brand-lockup"><span className="brand-mark"><Leaf size={21} /></span><div><strong>Carbon Report Studio</strong>{!compact && <small>碳咨询报告工作台</small>}</div></div>;
 }
 
-function Dashboard({ initialExpandedDomain, onOpenLearning, onOpenRegional, onOpenToolkit }: { initialExpandedDomain: number | null; onOpenLearning: (mode: "regional" | "organization") => void; onOpenRegional: (tab: "learn" | "project", projectId?: string) => void; onOpenToolkit: (tab: ToolkitTab) => void }) {
+function Dashboard({ initialExpandedDomain, onOpenLearning, onOpenRegional }: { initialExpandedDomain: number | null; onOpenLearning: (mode: "regional" | "organization") => void; onOpenRegional: (tab: "learn" | "project", projectId?: string) => void }) {
   const { projects, openProject, addProject, deleteProject, importProject, setScreen } = useProjectStore();
   const [creating, setCreating] = useState<ProjectKind | null>(null);
   const [name, setName] = useState("");
@@ -245,29 +245,21 @@ function Dashboard({ initialExpandedDomain, onOpenLearning, onOpenRegional, onOp
         </section>
         <section className="asset-group">
           <div className="asset-group-head"><span className="asset-badge reduction">碳减排资产（CCER）</span><p>企业通过减排项目挣得的核证自愿减排量，核心是方法学与项目开发。</p></div>
-          <h4 className="domain-subheading">方法学与项目</h4>
+          <h4 className="domain-subheading">项目开发全流程</h4>
           <div className="kind-grid">
-            <button className="kind-card green ccer-entry" type="button" onClick={() => { window.history.replaceState(null, "", `${workbenchPath}?ccer=flow`); setScreen("ccer-flow"); }}>
+            <button className="kind-card green ccer-entry ccer-entry-feature" type="button" onClick={() => { window.history.replaceState(null, "", `${workbenchPath}?ccer=flow`); setScreen("ccer-flow"); }}>
               <span className="kind-icon"><ListChecks /></span>
-              <strong>CCER 项目开发流程</strong>
-              <p>先选 16 个专业领域，按项目 6 项条件与减排量 5 项条件判断能否开展；再选对应方法学，官网下载原文与分析指南，按十步流程推进并查看进度。</p>
-              <span>开始准入判断与开发流程 <ChevronRight size={16} /></span>
-            </button>
-            <button className="kind-card green" type="button" onClick={() => setScreen("methodology")}>
-              <span className="kind-icon"><BookOpen /></span>
-              <strong>方法学分析指南</strong>
-              <p>上传方法学 PDF，核对原文并生成可编辑 Word 指南。</p>
-              <span>进入方法学板块 <ChevronRight size={16} /></span>
-            </button>
-            <div className="kind-card green">
-              <span className="kind-icon"><Trees /></span>
-              <strong>CCER 造林碳汇项目开发</strong>
-              <p>按方法学编制 PDD、填写小班台账与碳汇计算底稿；内置碳层划分、40 年减排量计算模板、填表说明与 PDD 范文。</p>
-              <div className="kind-card-actions">
-                <button type="button" onClick={() => { setCreating("forestry"); setName(""); }}>新建造林碳汇项目 <ChevronRight size={15} /></button>
-                <button type="button" className="kind-card-link" onClick={() => onOpenToolkit("layers")}>碳层划分 / 40年计算模板 <ChevronRight size={15} /></button>
+              <strong>CCER 项目开发</strong>
+              <p>一个入口完成 CCER 项目开发：先判断 16 个专业领域与 11 项准入条件能否开展，再选对应方法学并下载官网原文；进入「方法学与设计文件」后可直接编制造林碳汇 PDD、做碳层划分与 40 年减排量计算、用方法学分析指南拆解原文，最后按十步开发与交易流程推进并查看项目进度。</p>
+              <div className="ccer-entry-tags">
+                <span>领域准入判断</span>
+                <span>方法学官网下载与分析指南</span>
+                <span>造林碳汇 PDD 编制</span>
+                <span>碳层划分与 40 年计算</span>
+                <span>十步开发流程与进度</span>
               </div>
-            </div>
+              <span>进入 CCER 项目开发 <ChevronRight size={16} /></span>
+            </button>
           </div>
         </section>
       </div>,

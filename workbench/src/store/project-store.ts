@@ -16,6 +16,8 @@ interface ProjectStore {
   initialized: boolean;
   initialize: () => Promise<void>;
   openProject: (project: CarbonProject) => void;
+  setCurrent: (project: CarbonProject) => void;
+  attachProject: (project: CarbonProject) => Promise<void>;
   closeProject: () => void;
   setStep: (step: number) => void;
   setScreen: (screen: Screen) => void;
@@ -36,6 +38,12 @@ export const useProjectStore = create<ProjectStore>((set, get) => ({
     set({ projects: stored.length ? stored : demoProjects, initialized: true });
   },
   openProject: (project) => set({ current: structuredClone(migrateProject(project)), screen: "workspace", step: 1 }),
+  setCurrent: (project) => set({ current: structuredClone(migrateProject(project)), step: 1 }),
+  attachProject: async (project) => {
+    const migrated = migrateProject(project);
+    await saveProject(migrated);
+    set((state) => ({ projects: [migrated, ...state.projects.filter((item) => item.id !== migrated.id)], current: migrated, step: 1 }));
+  },
   closeProject: () => set({ current: null, screen: "dashboard", step: 1 }),
   setStep: (step) => set({ step }),
   setScreen: (screen) => set({ screen }),
