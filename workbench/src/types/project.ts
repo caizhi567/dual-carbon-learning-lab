@@ -1,4 +1,5 @@
 import type { CcerForestryProject } from "@/src/types/ccer-project";
+import type { CetsData } from "@/src/cets/types";
 
 export type ProjectKind = "emission" | "product" | "forestry" | "disclosure";
 export type ProjectStatus = "draft" | "calculating" | "review" | "complete";
@@ -149,6 +150,8 @@ export interface CarbonProject {
   forestry: ForestrySubcompartment[];
   forestrySettings: ForestrySettings;
   ccer?: CcerForestryProject;
+  /** 全国碳排放权交易市场四行业组织碳排放核算数据（新版组织核算项目） */
+  cets?: CetsData;
   disclosure?: DisclosureDraft;
   enterpriseReport?: EnterpriseReport;
   scenarios: ReductionScenario[];

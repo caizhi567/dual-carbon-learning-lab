@@ -23,6 +23,7 @@ import { calculateForestry } from "@/src/calculation/forestry";
 import { buildSourcePddDocxBlob } from "@/src/ccer/source-pdd-docx";
 import { buildDisclosureDocxBlob } from "@/src/disclosure/docx";
 import { buildEnterpriseDocxBlob } from "@/src/enterprise/docx";
+import { buildCetsDocxBlob } from "@/src/cets/docx";
 import { buildProductDocxBlob } from "@/src/product/docx";
 import { buildNarrative } from "@/src/reports/narrative";
 import { evidenceRows } from "@/src/reports/evidence";
@@ -40,6 +41,10 @@ export async function exportDocx(project: CarbonProject, mode: "draft" | "formal
   if (project.kind === "forestry" && project.ccer) {
     const blob = await buildSourcePddDocxBlob(project, mode);
     download(blob, `${safeName(project.info.name)}-造林PDD-${mode === "draft" ? "草稿" : "正式版"}.docx`);
+    return;
+  }
+  if (project.kind === "emission" && project.cets) {
+    download(await buildCetsDocxBlob(project, mode), `${safeName(project.info.name)}-${mode === "draft" ? "草稿" : "正式版"}.docx`);
     return;
   }
   if (project.kind === "emission") {

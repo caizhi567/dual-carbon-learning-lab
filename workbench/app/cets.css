@@ -1,0 +1,226 @@
+/* 全国碳市场（CETS）四行业组织碳排放核算工作台 */
+
+.cets-shell .workspace-header { gap: 10px; }
+.cets-shell .workspace-title { min-width: 0; }
+.cets-shell .workspace-title strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cets-verdict-pill { display: inline-flex; align-items: center; height: 26px; padding: 0 11px; border-radius: 20px; font-size: 11px; font-weight: 800; white-space: nowrap; }
+.cets-verdict-pill.in { color: #1c6b59; background: #e2f2ed; border: 1px solid #b9dfd4; }
+.cets-verdict-pill.out { color: #6f7c79; background: #eef1f0; border: 1px solid #d8e0dd; }
+.cets-verdict-pill.pending { color: #8a6825; background: #f7efd8; border: 1px solid #ecd9a8; }
+.cets-out-pill { color: #5f6d69; background: #edf1f0; }
+
+.cets-body { display: grid; grid-template-columns: 226px minmax(0, 1fr) 292px; min-height: calc(100vh - 66px); align-items: start; }
+.cets-rail { height: calc(100vh - 66px); }
+.cets-rail-note { margin-top: 22px; padding: 13px 11px; border-radius: 9px; background: #ffffff0e; display: grid; gap: 4px; }
+.cets-rail-note strong { color: #d8bb63; font-size: 10px; letter-spacing: .4px; }
+.cets-rail-note span { color: #a9c3be; font-size: 10px; line-height: 1.6; margin-bottom: 6px; }
+.step-rail.cets-rail button:disabled { opacity: .38; cursor: not-allowed; }
+.step-rail.cets-rail button:disabled:hover { background: transparent; }
+.cets-content { padding-bottom: 40px; }
+.cets-content .step-header { max-width: 1220px; }
+.cets-content .stack, .cets-content > .export-layout { max-width: 1220px; }
+.cets-card { max-width: none; }
+.cets-card > header h2 { font-size: 15px; }
+.cets-card > header p { max-width: 900px; line-height: 1.65; }
+
+/* 右侧摘要 */
+.cets-aside { position: sticky; top: 66px; height: calc(100vh - 66px); overflow-y: auto; padding: 26px 18px 30px 0; }
+.cets-summary { display: grid; gap: 12px; }
+.cets-verdict-card { border-radius: 13px; padding: 16px; border: 1px solid #dfe6e3; background: white; display: grid; gap: 6px; }
+.cets-verdict-card > span { font-size: 10px; color: #7c8a86; letter-spacing: .5px; }
+.cets-verdict-card > strong { font-size: 19px; color: #173f39; }
+.cets-verdict-card > p { margin: 0; font-size: 10px; line-height: 1.7; color: #61716d; }
+.cets-verdict-card.in { border-color: #b9dfd4; background: linear-gradient(160deg, #f2faf7, #ffffff); }
+.cets-verdict-card.in > strong { color: #1a6e5a; }
+.cets-verdict-card.out { border-color: #d7dfdc; background: #f6f8f7; }
+.cets-verdict-card.out > strong { color: #56635f; }
+.cets-verdict-card.pending { border-color: #ecdcb0; background: #fcf8ec; }
+.cets-verdict-card.pending > strong { color: #8a6825; }
+.cets-verdict-card button { justify-self: start; margin-top: 4px; }
+.cets-summary-total { border-radius: 13px; padding: 16px; background: #173f39; color: white; display: grid; gap: 2px; }
+.cets-summary-total span { font-size: 10px; color: #a9c9c1; }
+.cets-summary-total strong { font-size: 25px; letter-spacing: -.5px; color: #f3d47c; }
+.cets-summary-total small { font-size: 10px; color: #a9c9c1; }
+.cets-summary-progress { background: white; border: 1px solid #dfe6e3; border-radius: 11px; padding: 12px 14px; display: grid; gap: 7px; }
+.cets-summary-progress > div { display: flex; justify-content: space-between; font-size: 10px; color: #6d7c78; }
+.cets-summary-progress b { color: #1d6858; }
+.cets-summary-progress i { height: 5px; background: #e3ebe8; border-radius: 6px; overflow: hidden; }
+.cets-summary-progress i b { display: block; height: 100%; background: #31937d; border-radius: 6px; }
+.cets-summary-metrics { margin: 0; background: white; border: 1px solid #dfe6e3; border-radius: 11px; padding: 6px 14px; }
+.cets-summary-metrics > div { display: flex; justify-content: space-between; gap: 10px; padding: 8px 0; border-bottom: 1px solid #eef2f1; font-size: 10px; }
+.cets-summary-metrics > div:last-child { border-bottom: 0; }
+.cets-summary-metrics dt { color: #75837f; }
+.cets-summary-metrics dd { margin: 0; color: #1f5c50; font-weight: 700; text-align: right; }
+.cets-summary-warnings { background: #fbf4e2; border: 1px solid #eeddb0; border-radius: 11px; padding: 12px 14px; font-size: 10px; color: #7c5c1d; }
+.cets-summary-warnings strong { display: flex; align-items: center; gap: 5px; margin-bottom: 6px; }
+.cets-summary-warnings ul { margin: 0; padding-left: 16px; display: grid; gap: 4px; line-height: 1.55; }
+.cets-summary-links { display: grid; gap: 6px; }
+.cets-summary-links button { display: flex; align-items: center; gap: 7px; height: 36px; padding: 0 12px; border: 1px solid #dbe4e1; border-radius: 8px; background: white; color: #2f4a44; font-size: 11px; font-weight: 700; text-align: left; }
+.cets-summary-links button:hover { border-color: #8faea7; background: #f8fbfa; }
+.cets-summary-links button svg { color: #2c7564; }
+.cets-summary-empty { background: white; border: 1px dashed #cfdad7; border-radius: 11px; padding: 14px; display: grid; gap: 8px; }
+.cets-summary-empty p { margin: 0; font-size: 10px; line-height: 1.7; color: #61716d; }
+.cets-summary-empty strong { color: #2f4a44; }
+.cets-summary-empty button { justify-self: start; }
+.cets-summary-meta { background: white; border: 1px solid #dfe6e3; border-radius: 11px; padding: 12px 14px; display: grid; grid-template-columns: auto 1fr; gap: 6px 10px; font-size: 10px; }
+.cets-summary-meta span { color: #7c8a86; }
+.cets-summary-meta b { color: #2f4a44; text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* 第 1 步：行业选择与判定 */
+.cets-industry-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
+.cets-industry-card { text-align: left; border: 1px solid #dbe4e1; border-radius: 11px; background: #fbfcfc; padding: 13px; display: grid; gap: 6px; align-content: start; transition: .18s; }
+.cets-industry-card:hover { border-color: #9dbbb4; background: white; }
+.cets-industry-card header { display: flex; justify-content: space-between; align-items: center; }
+.cets-industry-card strong { font-size: 13px; color: #1c332e; }
+.cets-industry-card p { margin: 0; font-size: 10px; line-height: 1.6; color: #6c7b77; min-height: 32px; }
+.cets-industry-card small { font-size: 9px; color: #87938f; line-height: 1.5; }
+.cets-industry-card.selected { border-color: #2a846f; background: #eef8f5; box-shadow: 0 0 0 3px #2a846f1a; }
+.cets-industry-card.selected strong { color: #175d4e; }
+.cets-industry-card.selected svg { color: #2a846f; }
+.cets-industry-card.other { background: #f7f8f8; border-style: dashed; }
+.cets-industry-card.other.selected { border-color: #8c9995; background: #eef1f0; box-shadow: 0 0 0 3px #8c999518; }
+.cets-hint { margin: 12px 0 0; font-size: 10px; line-height: 1.7; color: #7a8884; }
+.cets-scope-options { display: grid; gap: 8px; }
+.cets-scope-option { display: flex; align-items: center; gap: 11px; text-align: left; border: 1px solid #dbe4e1; border-radius: 10px; background: #fbfcfc; padding: 12px 14px; }
+.cets-scope-option:hover { border-color: #9dbbb4; }
+.cets-scope-option > div { flex: 1; display: grid; gap: 3px; }
+.cets-scope-option strong { font-size: 12px; color: #213a34; }
+.cets-scope-option small { font-size: 10px; color: #7a8884; }
+.cets-scope-option .cets-radio { width: 16px; height: 16px; border-radius: 50%; border: 2px solid #b9c7c3; flex: none; position: relative; }
+.cets-scope-option.selected { border-color: #2a846f; background: #eef8f5; }
+.cets-scope-option.selected .cets-radio { border-color: #2a846f; }
+.cets-scope-option.selected .cets-radio::after { content: ""; position: absolute; inset: 2px; border-radius: 50%; background: #2a846f; }
+.cets-scope-option.selected svg { color: #2a846f; }
+.cets-threshold-bar { margin-top: 16px; padding: 12px 14px; border-radius: 9px; background: #f5f8f7; display: grid; gap: 8px; font-size: 10px; color: #61716d; }
+.cets-threshold-track { height: 7px; border-radius: 6px; background: #e1e9e6; position: relative; }
+.cets-threshold-track i { display: block; height: 100%; border-radius: 6px; background: linear-gradient(90deg, #8fbfb2, #2a846f); }
+.cets-threshold-track b { position: absolute; top: -4px; width: 2px; height: 15px; background: #c99a2e; border-radius: 2px; }
+.cets-verdict-result { display: flex; align-items: center; justify-content: space-between; gap: 22px; padding: 24px; border-radius: 13px; border: 1px solid #dfe6e3; background: white; }
+.cets-verdict-result h2 { margin: 0 0 8px; font-size: 23px; color: #173f39; }
+.cets-verdict-result p { margin: 0; font-size: 12px; line-height: 1.75; color: #5d6e6a; max-width: 700px; }
+.cets-verdict-result.in { border-color: #b7dfd3; background: linear-gradient(130deg, #eff9f5, #ffffff); }
+.cets-verdict-result.in h2 { color: #166853; }
+.cets-verdict-result.out { background: #f6f8f7; border-style: dashed; }
+.cets-verdict-result.pending { border-color: #ecdcb0; background: #fcf8ec; }
+.cets-verdict-out-note { flex: none; max-width: 280px; padding: 12px 14px; border-radius: 9px; background: white; border: 1px dashed #c8d3d0; display: grid; gap: 4px; }
+.cets-verdict-out-note strong { font-size: 13px; color: #475652; }
+.cets-verdict-out-note span { font-size: 10px; line-height: 1.65; color: #76837f; }
+.cets-compact-table { min-width: 900px; }
+.cets-compact-table td { vertical-align: top; line-height: 1.6; white-space: normal; }
+.data-table tr.selected-row td { background: #f0f8f5; }
+
+/* 第 2 步：官方指南 */
+.cets-doc-links { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; }
+.cets-doc-links a { display: inline-flex; align-items: center; gap: 7px; height: 38px; padding: 0 14px; border-radius: 9px; border: 1px solid #cfe0db; background: #f4faf8; color: #1c6553; font-size: 11px; font-weight: 700; text-decoration: none; }
+.cets-doc-links a:hover { background: #e6f4ef; border-color: #9dc7bb; }
+.cets-callout { padding: 12px 14px; border-radius: 9px; background: #f6f3e7; border-left: 3px solid #d2ad4b; font-size: 11px; line-height: 1.8; color: #5a5341; margin-top: 10px; }
+.cets-callout code { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 11px; color: #3f4f45; word-break: break-word; }
+.cets-paragraph { margin: 0; font-size: 12px; line-height: 1.9; color: #475853; }
+.cets-guide-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.cets-guide-steps > li { display: flex; gap: 13px; padding: 14px; border: 1px solid #e3eae8; border-radius: 10px; background: #fbfcfc; }
+.cets-guide-steps > li > span { flex: none; width: 26px; height: 26px; border-radius: 50%; background: #173f39; color: #f0d27e; display: grid; place-content: center; font-size: 11px; font-weight: 800; }
+.cets-guide-steps strong { display: block; font-size: 12.5px; color: #1d3832; margin-bottom: 6px; }
+.cets-guide-steps ul { margin: 0; padding-left: 17px; display: grid; gap: 4px; }
+.cets-guide-steps ul li { font-size: 11px; line-height: 1.7; color: #5a6b66; }
+.cets-guide-actions { margin-top: 16px; display: flex; justify-content: flex-end; }
+.cets-two-column { max-width: none; gap: 16px; }
+.cets-source-links { list-style: none; margin: 0; padding: 0; display: grid; gap: 9px; }
+.cets-source-links li { display: grid; gap: 2px; }
+.cets-source-links a { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 700; color: #1c6553; text-decoration: none; line-height: 1.6; }
+.cets-source-links a:hover { text-decoration: underline; }
+.cets-source-links small { font-size: 10px; color: #7f8c88; }
+
+/* 第 4 步：填表 */
+.cets-card .data-table { min-width: 880px; }
+.cets-card .cets-fuel-table { min-width: 1080px; }
+.cets-card .cets-unit-table { min-width: 1020px; }
+.cets-card .cets-process-table, .cets-card .cets-blend-table { min-width: 1180px; }
+.cets-card .cets-cell-table { min-width: 1580px; }
+.cets-card .cets-line-table, .cets-card .cets-alt-table, .cets-card .cets-factor-table, .cets-card .cets-product-table { min-width: 760px; }
+.cets-unit-cell { color: #7d8a86; white-space: nowrap; font-size: 10px; }
+.cets-emission-cell { color: #1a6a57; font-weight: 800; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.cets-check-cell { text-align: center; }
+.cets-check-cell input { width: 15px; height: 15px; accent-color: #2a846f; }
+.cets-inline-check { display: inline-flex; align-items: center; gap: 7px; height: 40px; font-size: 11px; color: #40534e; }
+.cets-inline-check input { width: 15px; height: 15px; accent-color: #2a846f; }
+.cets-inline-add { margin-top: 12px; }
+.cets-mt { margin-top: 14px; }
+.cets-formula-strip { display: grid; gap: 6px; margin-top: 12px; padding: 12px 14px; border-radius: 9px; background: #f4f7f6; }
+.cets-formula-strip code { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 10.5px; color: #3c4f49; }
+.cets-empty-state { display: grid; justify-items: center; gap: 8px; padding: 34px 16px; text-align: center; color: #61716d; }
+.cets-empty-state strong { font-size: 17px; color: #2d443e; }
+.cets-empty-state p { margin: 0; max-width: 560px; font-size: 11px; line-height: 1.75; }
+
+/* 第 5 步：计算与汇总 */
+.cets-total-banner { display: flex; justify-content: space-between; align-items: center; gap: 24px; padding: 24px 26px; border-radius: 14px; background: radial-gradient(circle at 90% 10%, #3f8a7440, transparent 36%), #173f39; color: white; }
+.cets-total-banner > div:first-child > span { font-size: 11px; color: #a9c9c1; letter-spacing: .4px; }
+.cets-total-banner strong { display: block; margin: 6px 0; font-size: 34px; letter-spacing: -.8px; color: #f3d47c; }
+.cets-total-banner strong small { font-size: 14px; color: #cfe1dc; font-weight: 500; }
+.cets-total-banner p { margin: 0; font-size: 11px; color: #b5cfc8; line-height: 1.7; }
+.cets-total-meta { flex: none; display: grid; grid-template-columns: auto auto; gap: 7px 14px; padding: 14px 16px; border-radius: 11px; background: #ffffff12; font-size: 10px; }
+.cets-total-meta span { color: #a9c9c1; }
+.cets-total-meta b { color: #f2f7f5; text-align: right; }
+.cets-metric-grid { max-width: none; grid-template-columns: repeat(4, 1fr); }
+.cets-metric-grid .metric-card { padding: 16px; }
+.cets-metric-grid .metric-card strong { font-size: 16px; margin: 7px 0 0; }
+.cets-calc-table { min-width: 860px; }
+.cets-calc-table td { vertical-align: top; }
+.cets-formula-cell { color: #5d6f6a !important; font-family: Consolas, "Microsoft YaHei", monospace; font-size: 10px; line-height: 1.65; white-space: normal; word-break: break-word; }
+.cets-total-row td { background: #f2f8f6; font-weight: 800; color: #1a5d4f; border-top: 1px solid #cfe2dc; }
+.cets-warning-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.cets-warning-list li { display: flex; gap: 8px; align-items: start; padding: 9px 11px; border-radius: 8px; background: #fbf4e2; color: #7a5a1c; font-size: 11px; line-height: 1.6; }
+.cets-warning-list svg { flex: none; margin-top: 2px; }
+.cets-bullet-list { margin: 0; padding-left: 18px; display: grid; gap: 8px; font-size: 11px; line-height: 1.75; color: #52635f; }
+
+/* 第 7 步：报告与导出 */
+.cets-export-layout { grid-template-columns: minmax(640px, 1fr) 300px; }
+.cets-export-layout .export-preview { max-height: 780px; overflow: auto; border-radius: 10px; background: #e9eeec; padding: 14px 0; }
+.cets-export-progress { display: grid; gap: 7px; padding: 12px 14px; border-radius: 9px; background: #f5f8f7; margin-bottom: 12px; }
+.cets-export-progress > div { display: flex; justify-content: space-between; font-size: 10px; color: #6d7c78; }
+.cets-export-progress b { color: #1d6858; }
+.cets-export-progress i { height: 5px; background: #e0e9e6; border-radius: 6px; overflow: hidden; }
+.cets-export-progress i b { display: block; height: 100%; background: #31937d; }
+.cets-report-conclusion { display: grid; gap: 6px; margin-top: 14px; font-size: 10px; font-weight: 700; color: #40534e; }
+.cets-report-conclusion textarea { width: 100%; border: 1px solid #d4dfdc; background: #fbfcfc; border-radius: 7px; padding: 9px 10px; font-size: 11px; line-height: 1.6; resize: vertical; outline: none; }
+.cets-report-conclusion textarea:focus { border-color: #4b8a7b; background: white; }
+
+/* 报告预览（HTML） */
+.cets-report-paper { padding: 62px 58px; }
+.cets-report-paper .report-section h3 { margin: 18px 0 8px; font-size: 12px; color: #174f46; }
+.cets-report-paper .report-section p { margin: 6px 0; }
+.cets-report-step ul { margin: 4px 0 12px; padding-left: 18px; }
+.cets-report-step li { font-size: 10.5px; line-height: 1.8; color: #4b5d58; }
+.cets-report-kpis { grid-template-columns: repeat(3, 1fr); margin-top: 16px; }
+.cets-report-kpis strong { font-size: 12px; line-height: 1.5; word-break: break-word; }
+.cets-report-table-block { margin-bottom: 22px; }
+.cets-report-table-block .report-table { font-size: 8.5px; }
+.cets-report-table-block .report-table td { line-height: 1.55; word-break: break-word; }
+.cets-report-note { font-size: 9px !important; color: #7d8a86 !important; }
+.cets-report-checklist { list-style: none; margin: 12px 0; padding: 0; display: grid; gap: 6px; }
+.cets-report-checklist li { font-size: 10px; color: #4b5d58; }
+
+/* 响应式 */
+@media (max-width: 1320px) {
+  .cets-body { grid-template-columns: 206px minmax(0, 1fr); }
+  .cets-aside { display: none; }
+}
+@media (max-width: 980px) {
+  .cets-body { grid-template-columns: minmax(0, 1fr); }
+  .cets-rail { position: static; height: auto; display: flex; flex-wrap: wrap; gap: 6px; padding: 12px; }
+  .cets-rail .rail-label, .cets-rail-note { display: none; }
+  .cets-rail button { width: auto; flex: none; padding: 0 12px 0 8px; }
+  .cets-industry-grid { grid-template-columns: repeat(2, 1fr); }
+  .cets-metric-grid { grid-template-columns: repeat(2, 1fr); }
+  .cets-verdict-result, .cets-total-banner { flex-direction: column; align-items: flex-start; }
+  .cets-export-layout { grid-template-columns: minmax(0, 1fr); }
+  .cets-two-column { grid-template-columns: minmax(0, 1fr); }
+  .cets-shell .workspace-progress { display: none; }
+}
+
+/* 细节修正 */
+.cets-card > header .primary-button, .cets-card > header .ghost-button { white-space: nowrap; flex: none; }
+.cets-export-layout .report-paper { width: 100%; min-width: 620px; padding: 46px 42px; }
+.cets-report-paper .report-cover { min-height: 760px; }
+.cets-report-paper .report-cover h1 { font-size: 31px; max-width: 100%; letter-spacing: -.6px; }
+.cets-report-paper .report-rule { margin-bottom: 58px; }
+.cets-report-paper .report-meta { bottom: 60px; }

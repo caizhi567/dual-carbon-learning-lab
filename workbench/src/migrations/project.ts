@@ -133,6 +133,7 @@ const projectSchema = z.object({
   createdAt: z.string(),
   updatedAt: z.string(),
   ccer: z.unknown().optional(),
+  cets: z.unknown().optional(),
   disclosure: z.object({ linkedEmissionProjectId: z.string().optional(), boundaryMethod: z.string().optional(), sections: z.record(z.string(), z.string()), evidence: z.string() }).optional(),
   enterpriseReport: z.object({
     fields: z.record(z.string(), z.string()),

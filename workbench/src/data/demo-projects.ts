@@ -1,6 +1,7 @@
 import type { CarbonProject, ProjectKind, SourceMeta } from "@/src/types/project";
 import { migrateProject } from "@/src/migrations/project";
 import { createBlankProduct, textbookExampleProduct, TEXTBOOK_EXAMPLE_BOUNDARY } from "@/src/product/model";
+import { createDefaultCetsData } from "@/src/cets/model";
 
 const demoSource = (source: string, unit: string): SourceMeta => ({
   source,
@@ -91,6 +92,7 @@ export function createBlankProject(kind: ProjectKind, name: string): CarbonProje
     forestry: [], forestrySettings: { methodologyName: "待填写", methodologyVersion: "待核实", creditingYears: 30, enabledPools: ["aboveground", "belowground"] },
     scenarios: [], disclosure: kind === "disclosure" ? { sections: {}, evidence: "" } : undefined,
     enterpriseReport: kind === "emission" ? { fields: {}, equipment: [], meters: [], evidence: [] } : undefined,
+    cets: kind === "emission" ? createDefaultCetsData() : undefined,
     report: { title: kind === "forestry" ? "造林碳汇分析报告" : kind === "product" ? "产品碳足迹核算报告" : kind === "disclosure" ? "碳信息披露与 ESG 草稿" : "企业温室气体排放核算报告", client: "", compiler: "", date: created.slice(0, 10), hiddenSections: [] },
     createdAt: created, updatedAt: created,
   });
