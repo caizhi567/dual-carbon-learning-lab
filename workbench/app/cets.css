@@ -311,3 +311,95 @@
 /* 学习页折叠块内间距 */
 .accounting-step-detail .flow-detail-card > h3 { margin: 12px 0 6px; }
 .accounting-step-detail .flow-detail-card > ul { margin: 0 0 10px; padding-left: 20px; }
+
+/* 企业温室气体核算指南（组织碳核算，整理自《碳配额管理一本通》第 107–112 页） */
+.ghg-guide h1 { margin-bottom: 10px; }
+.ghg-route { margin: 0; }
+.ghg-flow { display: grid; grid-template-columns: 232px minmax(0, 1fr); gap: 18px; align-items: start; margin-top: 18px; }
+.ghg-rail { position: sticky; top: 14px; display: grid; gap: 6px; padding: 12px; border: 1px solid #dfe9e4; border-radius: 14px; background: #f6faf8; }
+.ghg-rail-label { font-size: 10.5px; font-weight: 800; letter-spacing: .06em; color: #6a8a80; margin-bottom: 2px; }
+.ghg-rail button { display: flex; align-items: flex-start; gap: 9px; width: 100%; padding: 8px 9px; border: 1px solid transparent; border-radius: 9px; background: transparent; color: #416057; font-size: 12px; text-align: left; cursor: pointer; }
+.ghg-rail button > span:first-child { flex: none; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: #e4efea; color: #326457; font-size: 10px; font-weight: 700; }
+.ghg-rail button > span:last-child { display: grid; gap: 2px; min-width: 0; }
+.ghg-rail button strong { font-size: 12.5px; font-weight: 600; }
+.ghg-rail button small { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; color: #6d847c; font-size: 10.5px; line-height: 1.45; }
+.ghg-rail button:hover { background: #ebf4f0; }
+.ghg-rail button.active { background: #176b5b; border-color: #176b5b; color: #fff; }
+.ghg-rail button.active > span:first-child { background: #ffffff2e; color: #fff; }
+.ghg-rail button.active small { color: #dcf0e9; }
+.ghg-rail-note { margin: 8px 2px 0; padding-top: 10px; border-top: 1px dashed #d3e2dc; font-size: 10.5px; line-height: 1.6; color: #6a8a80; }
+.ghg-main { min-width: 0; padding: 20px 22px; border: 1px solid #dfe6e3; border-radius: 14px; background: #fff; }
+.ghg-step-head h2 { margin: 6px 0 8px; font-size: 20px; color: #173a31; }
+.ghg-step-head p { margin: 0; color: #526660; font-size: 13px; line-height: 1.75; }
+.ghg-step-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 20px; padding-top: 14px; border-top: 1px solid #e6efea; }
+.ghg-step-foot > span { font-size: 11px; color: #82938d; }
+.ghg-step-foot button:disabled { opacity: .38; cursor: not-allowed; }
+.ghg-note { margin: 12px 0 0; padding: 10px 13px; border-left: 3px solid #176b5b; border-radius: 0 8px 8px 0; background: #f1f8f5; color: #2d5547; font-size: 12px; line-height: 1.75; }
+
+/* 第 1 步：工作程序 */
+.ghg-proc { display: grid; grid-template-columns: minmax(0, 1fr) 104px; gap: 12px; align-items: stretch; margin-top: 16px; }
+.ghg-proc-flow { display: grid; justify-items: center; gap: 6px; padding: 16px; border: 1px solid #e1ece7; border-radius: 12px; background: #f8fbfa; }
+.ghg-proc-node { min-width: 200px; padding: 9px 14px; border: 1px solid #cfe2da; border-radius: 9px; background: #fff; color: #1e4438; font-size: 12.5px; font-weight: 700; text-align: center; }
+.ghg-proc-node.start { border-color: #176b5b; background: #eef8f3; }
+.ghg-proc-node.end { border-color: #176b5b; background: #176b5b; color: #fff; }
+.ghg-proc-parallel { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; width: 100%; }
+.ghg-proc-parallel .ghg-proc-node { min-width: 0; padding: 9px 6px; }
+.ghg-proc-arrow { color: #5d8a7c; font-size: 13px; line-height: 1; font-weight: 700; }
+.ghg-proc-side { display: grid; place-content: center; gap: 4px; padding: 12px 8px; border: 1px dashed #9fc4b7; border-radius: 12px; background: #f1f8f5; color: #276153; text-align: center; }
+.ghg-proc-side strong { font-size: 12px; }
+.ghg-proc-side span { font-size: 10.5px; color: #5f7f75; }
+
+/* 第 2 步：七项工作内容 */
+.ghg-task-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 16px; }
+.ghg-task { display: flex; gap: 10px; padding: 12px 13px; border: 1px solid #e1ece7; border-radius: 11px; background: #f9fbfa; }
+.ghg-task-key { flex: none; width: 26px; height: 24px; border-radius: 8px; display: grid; place-items: center; background: #e4f0eb; color: #1c6a5a; font-size: 11.5px; font-weight: 800; }
+.ghg-task strong { display: block; font-size: 13px; color: #1c4237; margin-bottom: 3px; }
+.ghg-task p { margin: 0; font-size: 12px; line-height: 1.7; color: #526660; }
+
+/* 第 3 步：核算边界 */
+.ghg-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 16px; }
+.ghg-panel { padding: 15px 16px; border: 1px solid #e1ece7; border-radius: 12px; background: #f9fbfa; }
+.ghg-panel-tag { display: inline-block; padding: 3px 9px; border-radius: 999px; background: #e1f0ea; color: #17604f; font-size: 11px; font-weight: 700; }
+.ghg-panel-tag.alt { background: #e8edf3; color: #36506f; }
+.ghg-panel h3 { margin: 9px 0 6px; font-size: 14.5px; color: #173a31; }
+.ghg-panel > p { margin: 0 0 8px; font-size: 12.5px; line-height: 1.75; color: #4d655d; }
+.ghg-dl { display: grid; gap: 8px; margin: 10px 0 12px; }
+.ghg-dl div { display: grid; gap: 2px; }
+.ghg-dl dt { font-size: 12px; font-weight: 700; color: #1c4237; }
+.ghg-dl dd { margin: 0; font-size: 12px; line-height: 1.7; color: #526660; }
+
+/* 第 4 步：核算范围 */
+.ghg-scope-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 16px; }
+.ghg-scope { padding: 14px; border: 1px solid #e1ece7; border-radius: 12px; background: #f9fbfa; }
+.ghg-scope-head { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; margin-bottom: 10px; }
+.ghg-scope-badge { padding: 2px 8px; border-radius: 999px; background: #176b5b; color: #fff; font-size: 10.5px; font-weight: 800; }
+.ghg-scope-kind { font-size: 11.5px; font-weight: 700; color: #2c5b4d; }
+.ghg-scope > strong { display: block; font-size: 13px; color: #173a31; line-height: 1.55; }
+.ghg-scope p { margin: 6px 0 0; font-size: 12px; line-height: 1.7; color: #526660; }
+
+/* 第 5 步：数据的选取 */
+.ghg-ladder { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 16px 0 0; font-size: 14px; font-weight: 800; color: #176b5b; }
+.ghg-ladder i { font-style: normal; color: #7ba99c; }
+.ghg-tier-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 10px; }
+.ghg-tier { padding: 14px; border: 1px solid #e1ece7; border-radius: 12px; background: #f9fbfa; }
+.ghg-tier.top { border-color: #8ec0b1; background: #f1faf6; box-shadow: 0 4px 14px #1c6a5a12; }
+.ghg-tier-rank { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: #e4f0eb; color: #1c6a5a; font-size: 12px; font-weight: 800; }
+.ghg-tier-tag { display: block; margin: 7px 0 2px; font-size: 10.5px; font-weight: 700; color: #5a7d72; }
+.ghg-tier h3 { margin: 0 0 5px; font-size: 15px; color: #173a31; }
+.ghg-tier p { margin: 0; font-size: 12px; line-height: 1.7; color: #526660; }
+
+/* 第 6 步：排放量的核算 */
+.ghg-method-scroll { margin-top: 16px; border: 1px solid #e1ece7; border-radius: 12px; }
+.ghg-method-table { width: 100%; min-width: 700px; border-collapse: collapse; font-size: 12px; }
+.ghg-method-table thead th { padding: 10px 12px; background: #f3f8f6; color: #3d5d53; font-size: 11.5px; font-weight: 800; text-align: left; }
+.ghg-method-table thead th:first-child { width: 92px; }
+.ghg-method-table thead th:nth-child(2) { width: 34%; }
+.ghg-method-table tbody th, .ghg-method-table tbody td { padding: 11px 12px; border-top: 1px solid #e8efec; text-align: left; vertical-align: top; }
+.ghg-method-table tbody th { color: #173a31; font-size: 13px; white-space: nowrap; }
+.ghg-method-table code { display: inline-block; padding: 4px 7px; border-radius: 6px; background: #f1f7f5; color: #145a4b; font-family: inherit; font-size: 12px; font-weight: 700; line-height: 1.6; }
+.ghg-method-table small { display: block; margin-top: 5px; font-size: 11px; color: #6d8179; }
+.ghg-method-table ul { margin: 0; padding-left: 16px; }
+.ghg-method-table li { margin: 2px 0; color: #4d655d; line-height: 1.65; }
+.ghg-method-table li::marker { color: #6ea596; }
+@media (max-width: 960px) { .ghg-scope-grid, .ghg-tier-grid { grid-template-columns: 1fr; } .ghg-two, .ghg-task-grid { grid-template-columns: 1fr; } }
+@media (max-width: 760px) { .ghg-flow { grid-template-columns: 1fr; } .ghg-rail { position: static; } .ghg-proc { grid-template-columns: 1fr; } .ghg-proc-side { grid-auto-flow: column; place-content: center; gap: 8px; } .ghg-proc-parallel { grid-template-columns: 1fr; } }
