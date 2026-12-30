@@ -1,5 +1,14 @@
 # vinext-starter
 
+## 在线访问（最新网址）
+
+- 网站首页：https://caizhi567.github.io/dual-carbon-learning-lab/
+- 学习中心：https://caizhi567.github.io/dual-carbon-learning-lab/learn/
+- 专业工作台：https://caizhi567.github.io/dual-carbon-learning-lab/workbench/
+- 实践中心：https://caizhi567.github.io/dual-carbon-learning-lab/practice/
+
+> 线上版本由 GitHub `main` 分支通过 GitHub Pages 自动构建发布（工作流 `.github/workflows/deploy-pages.yml`）。
+
 A clean full-stack starter running on
 [vinext](https://github.com/cloudflare/vinext), with optional Cloudflare D1 and
 Drizzle support.
