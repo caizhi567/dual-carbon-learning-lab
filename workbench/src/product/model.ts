@@ -29,6 +29,7 @@ export interface ProductProfile {
   exclusions: string;
   assumptions: string;
   dataQualityNote: string;
+  uncertaintyNote: string;
 }
 
 export function productProfile(product: ProductModel): ProductProfile {
@@ -43,6 +44,7 @@ export function productProfile(product: ProductModel): ProductProfile {
     exclusions: product.exclusions?.trim() || "",
     assumptions: product.assumptions?.trim() || "",
     dataQualityNote: product.dataQualityNote?.trim() || "",
+    uncertaintyNote: product.uncertaintyNote?.trim() || "",
   };
 }
 
@@ -76,6 +78,7 @@ export function createBlankProduct(): ProductModel {
     exclusions: "",
     assumptions: "",
     dataQualityNote: "",
+    uncertaintyNote: "",
   };
 }
 
@@ -123,6 +126,7 @@ export function textbookExampleProduct(): ProductModel {
     exclusions: "分销与存储、使用阶段、生命末期不在摇篮到大门边界内。",
     assumptions: "示例假设年产量 10,000 件、全部数据为演示值，仅用于展示核算流程与报告结构。",
     dataQualityNote: "教学示例数据的质量均偏低且未核实；正式报告须用实测数据与可追溯因子替换。",
+    uncertaintyNote: "教学示例未做定量不确定性分析；正式报告应说明活动数据、排放因子、场景与模型的不确定性来源，并给出定量估计或定性判断。",
     stages: [
       {
         id: "ex-stage-raw", name: "原材料生产", order: 1,

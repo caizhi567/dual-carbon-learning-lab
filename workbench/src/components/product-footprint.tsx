@@ -122,6 +122,9 @@ export function ProductBoundaryForm({ project, update }: EditorProps) {
           <Field label="数据质量说明" wide>
             <textarea rows={2} value={profile.dataQualityNote} onChange={(event) => setProduct({ dataQualityNote: event.target.value })} placeholder="说明数据的代表性、完整性、准确性与一致性" />
           </Field>
+          <Field label="不确定性说明" wide>
+            <textarea rows={2} value={profile.uncertaintyNote} onChange={(event) => setProduct({ uncertaintyNote: event.target.value })} placeholder="说明参数（活动数据、排放因子）、场景和模型的不确定性来源，给出定量估计或定性判断；无法量化时说明原因" />
+          </Field>
         </div>
       </Card>
       <div className="stack">
@@ -136,6 +139,7 @@ export function ProductBoundaryForm({ project, update }: EditorProps) {
               <p><b>取舍原则：</b>单个材料或能量流不重要时可排除，但不得遗漏对总体结论有实质影响的排放，并说明排除原因与可能影响。</p>
               <p><b>分配：</b>优先避免分配；无法避免时按物理关系、经济价值或产量分配；再利用和再循环区分闭环与开环分配。</p>
               <p><b>数据：</b>尽量使用企业实测的初级数据；次级数据应说明数据库、年份、地域和技术代表性。</p>
+              <p><b>不确定性：</b>与量化结果相关的参数可反映数值离散程度；应说明排放因子与活动数据等参数不确定性、使用与末期场景不确定性及模型不确定性，并说明可能离散的原因。</p>
             </div>
           </details>
         </Card>
@@ -307,6 +311,7 @@ export function ProductReportDocument({ project }: { project: CarbonProject }) {
 
     <ProductReportSection number="02" title="生命周期清单分析">
       <p>数据来源：{profile.dataSources || "待填写"}。数据质量说明：{profile.dataQualityNote || "待填写"}。</p>
+      <p>不确定性说明：{profile.uncertaintyNote || "待填写"}。</p>
       <div className="report-kpis">
         <Kpi label="活动数据" value={`${data.quality.count} 条`} />
         <Kpi label="已标记核实" value={`${data.quality.verified} 条`} />

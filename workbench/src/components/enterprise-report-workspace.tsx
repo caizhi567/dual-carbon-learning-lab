@@ -38,7 +38,7 @@ export function EnterpriseReportWorkspace({ project, update }: Props) {
       <button type="button" className={selected === "evidence" ? "active" : ""} onClick={() => setSelected("evidence")}><span>{content.evidence.length ? "●" : "○"}</span>资料清单与附件</button>
     </nav>
     <div className="source-pdd-editor">
-      {group && <section className="content-card"><header><div><span className="eyebrow">按企业核算报告样例填写</span><h2>{group.title}</h2><p>只导出您填写的项目内容；样例企业数据与图片不带入新报告。</p></div></header>
+      {group && <section className="content-card"><header><div><span className="eyebrow">按报告章节逐节填写</span><h2>{group.title}</h2><p>第 3 步“数据录入”和第 4 步“参数与因子”的数据会自动带入本报告；只导出您填写的项目内容，样例企业数据与图片不带入新报告。</p></div></header>
         {selected === "overview" && <div className="form-grid enterprise-fields">
           <label className="field"><span>报告主体／企业名称</span><input value={project.info.client} onChange={(event) => update((current) => ({ ...current, info: { ...current.info, client: event.target.value }, report: { ...current.report, client: event.target.value } }))} placeholder="待填写" /></label>
           <label className="field"><span>核算年度</span><input type="number" value={project.info.year || ""} onChange={(event) => update((current) => ({ ...current, info: { ...current.info, year: Number(event.target.value) } }))} /></label>

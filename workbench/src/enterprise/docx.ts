@@ -5,7 +5,7 @@ import {
 import { validateProject } from "@/src/validation/project";
 import type { CarbonProject } from "@/src/types/project";
 import { enterpriseCalculationTables } from "./report-data";
-import { enterpriseContent, enterpriseFieldGroups, enterpriseFormalProblems, enterpriseProfileFields, equipmentColumns, evidenceItems, meterColumns } from "./template";
+import { enterpriseContent, enterpriseFieldGroup, enterpriseFormalProblems, enterpriseProfileFields, equipmentColumns, evidenceItems, meterColumns } from "./template";
 
 type Block = Paragraph | Table | TableOfContents;
 const pending = "【待填写】";
@@ -52,10 +52,10 @@ export async function buildEnterpriseDocxBlob(project: CarbonProject, mode: "dra
     return [left[1], show(content.fields[left[0]] || (left[0] === "address" ? project.info.location : "")), right?.[1] || "—", right ? show(content.fields[right[0]]) : "—"];
   })];
   blocks.push(table(["项目", "内容", "项目", "内容"], profileRows));
-  for (const [key, title] of enterpriseFieldGroups[0].fields) blocks.push(h2(title), body(key === "scope" ? content.fields[key] || project.info.boundary : content.fields[key]));
+  for (const [key, title] of enterpriseFieldGroup("overview").fields) blocks.push(h2(title), body(key === "scope" ? content.fields[key] || project.info.boundary : content.fields[key]));
 
-  blocks.push(h1("二、企业核算开展"));
-  for (const [key, title] of enterpriseFieldGroups[1].fields) {
+  blocks.push(h1(enterpriseFieldGroup("execution").title));
+  for (const [key, title] of enterpriseFieldGroup("execution").fields) {
     blocks.push(h2(title), body(content.fields[key]));
     if (key === "sources") {
       blocks.push(h3("排放源识别表"), table(["排放源类别", "排放源", "排放范围", "证据编号"], project.activities.length ? project.activities.map((item) => [item.category, item.name, `Scope ${item.scope}`, item.evidenceNo || "【待提供】"]) : [[pending, pending, pending, pending]]));
@@ -64,18 +64,22 @@ export async function buildEnterpriseDocxBlob(project: CarbonProject, mode: "dra
   }
   blocks.push(h2("主要用能设备清单"), table(equipmentColumns, enteredRows(content.equipment, equipmentColumns)));
 
-  blocks.push(h1("三、温室气体排放量的计算"));
-  for (const [key, title] of enterpriseFieldGroups[2].fields) {
+  blocks.push(h1(enterpriseFieldGroup("calculation").title));
+  for (const [key, title] of enterpriseFieldGroup("calculation").fields) {
     blocks.push(h2(title), body(content.fields[key]));
     if (key === "activitySource") blocks.push(h3("活动数据、排放因子与分源排放量"), table(["排放源类别", "排放源", "范围", "活动数据", "排放因子", "因子来源", "证据编号", "排放量"], calculation.activityRows.length ? calculation.activityRows : [Array(8).fill(pending)]));
     if (key === "result") blocks.push(h3("温室气体排放量汇总表"), table(["类别", "排放量（tCO2e）"], calculation.summaryRows), body(`温室气体排放总量：${calculation.total}`));
   }
   if (project.report.customConclusion?.trim()) blocks.push(h2("编制结论"), body(project.report.customConclusion));
 
-  blocks.push(h1("四、节能减排措施"));
-  for (const [key, title] of enterpriseFieldGroups[3].fields) blocks.push(h2(title), body(content.fields[key]));
-  blocks.push(h1("报告主体真实性承诺"));
-  for (const [key, title] of enterpriseFieldGroups[4].fields) blocks.push(h2(title), body(content.fields[key]));
+  // 课程资料新增的报告章节：基准年与历史数据、数据质量与不确定性、保证/核查声明、管理与减排行动。
+  for (const groupId of ["baseline", "quality", "assurance", "measures"]) {
+    const group = enterpriseFieldGroup(groupId);
+    blocks.push(h1(group.title));
+    for (const [key, title] of group.fields) blocks.push(h2(title), body(content.fields[key]));
+  }
+  blocks.push(h1(enterpriseFieldGroup("commitment").title));
+  for (const [key, title] of enterpriseFieldGroup("commitment").fields) blocks.push(h2(title), body(content.fields[key]));
   blocks.push(body(`报告主体（盖章）：${show(project.info.client)}`));
 
   blocks.push(h1("资料清单与证据附件"), h2("证据索引"), table(["序号", "资料名称", "证据文件", "状态"], evidenceItems.map((item) => {
