@@ -54,9 +54,10 @@ const kindMeta: Record<ProjectKind, { label: string; short: string; tone: string
   forestry: { label: "林业碳汇", short: "林业碳汇", tone: "green", icon: Trees },
   disclosure: { label: "碳信息披露 / ESG", short: "ESG 披露", tone: "blue", icon: FileText },
 };
-type CreateTarget = ProjectKind | "cbam" | "park" | "regional" | "ccer";
+type CreateTarget = ProjectKind | "emission-report" | "cbam" | "park" | "regional" | "ccer";
 const createTargetMeta: Record<CreateTarget, { label: string; desc: string; tone: string; placeholder: string }> = {
   emission: { label: "组织碳排放核算", tone: "teal", desc: "全国碳市场发电、钢铁、水泥、铝冶炼四行业：先判定是否纳入，再按官方指南逐步填表、计算并出排放报告。", placeholder: "例如：某发电企业 2026 年度温室气体排放报告" },
+  "emission-report": { label: "企业温室气体排放报告（通用 11 步）", tone: "teal", desc: "Carbon Report Studio 的 11 步通用报告流程：项目概况、边界、数据、参数、核算、分析、报告编制与导出；适合课程演练、非四行业企业或自愿披露草稿，不替代全国碳市场官方填报。", placeholder: "例如：某企业 2025 年度温室气体排放报告" },
   product: { label: "产品碳足迹核算", tone: "blue", desc: "按生命周期阶段、功能单位与热点识别，核算单位产品碳排放。", placeholder: "例如：某产品碳足迹核算" },
   forestry: { label: "林业碳汇", tone: "green", desc: "造林碳汇项目小班数据与碳汇量核算。", placeholder: "例如：某造林碳汇项目" },
   ccer: { label: "CCER 项目开发", tone: "green", desc: "先判断 16 个专业领域与 11 项准入条件，再选方法学、编制造林碳汇 PDD、按十步流程推进并导出报告。", placeholder: "例如：×× 县 10 万亩造林碳汇项目" },
@@ -66,7 +67,7 @@ const createTargetMeta: Record<CreateTarget, { label: string; desc: string; tone
   regional: { label: "区域级别温室气体清单", tone: "teal", desc: "五大领域可填工作表，自动汇总 CO₂e 与关键类别，可导出 Excel。", placeholder: "例如：某省 2025 年温室气体清单" },
 };
 const createChooserGroups: Array<{ id: string; title: string; note: string; tone: string; targets: CreateTarget[] }> = [
-  { id: "asset", title: "01 碳资产管理", note: "碳配额资产（CEA）· 碳减排资产（CCER）", tone: "teal", targets: ["emission", "product", "ccer"] },
+  { id: "asset", title: "01 碳资产管理", note: "碳配额资产（CEA）· 碳减排资产（CCER）", tone: "teal", targets: ["emission", "emission-report", "product", "ccer"] },
   { id: "cbam", title: "02 CBAM 欧盟", note: "出口产品范围与嵌入排放测算", tone: "blue", targets: ["cbam"] },
   { id: "esg", title: "03 ESG 信息披露", note: "披露草稿、关联核算与证据", tone: "blue", targets: ["disclosure"] },
   { id: "park", title: "04 零碳园区", note: "园区基线与减排方案测算", tone: "green", targets: ["park"] },
@@ -217,6 +218,14 @@ function Dashboard({ initialExpandedDomain, onOpenLearning, onOpenRegional }: { 
       setScreen("ccer-flow");
       return;
     }
+    if (target === "emission-report") {
+      // 通用 11 步报告流程：不注入全国碳市场四行业数据，进入 Carbon Report Studio 的通用报告工作台。
+      closeCreator();
+      const project = createBlankProject("emission", trimmed);
+      project.cets = undefined;
+      await addProject(project);
+      return;
+    }
     if (target === "emission" || target === "product" || target === "forestry" || target === "disclosure") {
       closeCreator();
       await addProject(createBlankProject(target, trimmed));
@@ -293,6 +302,7 @@ function Dashboard({ initialExpandedDomain, onOpenLearning, onOpenRegional }: { 
               <p>发电、钢铁、水泥、铝冶炼四行业：先判定是否纳入（年度直接排放 2.6 万吨 CO₂e 门槛），纳入的按最新官方指南逐步填表、计算并直接出报告；未纳入的先空着。</p>
               <div className="kind-card-actions">
                 <button type="button" onClick={() => openCreate("emission")}>新建组织核算项目 <ChevronRight size={16} /></button>
+                <button type="button" className="kind-card-link" onClick={() => openCreate("emission-report")}>打开通用报告流程（11 步） <ChevronRight size={16} /></button>
                 <button type="button" className="kind-card-link" onClick={() => openLearning("organization")}>企业温室气体核算指南 <ChevronRight size={16} /></button>
               </div>
             </article>
@@ -530,7 +540,7 @@ function StepContent({ project, step, update, onLocateIssue }: { project: Carbon
   if (step === 1) return <ProjectInfoForm project={project} update={update} />;
   if (step === 2) return <BoundaryForm project={project} update={update} />;
   if (step === 3) return <DataEntry project={project} update={update} />;
-  if (step === 4) return <div className="stack"><EnterpriseQualityPanel project={project} update={update} onLocateIssue={onLocateIssue} /><ParameterReview project={project} update={update} /></div>;
+  if (step === 4) return <div className="stack"><FactorSelectionGuide /><EnterpriseQualityPanel project={project} update={update} onLocateIssue={onLocateIssue} /><ParameterReview project={project} update={update} /></div>;
   if (step === 5) return <Results project={project} />;
   if (step === 6) return <Narrative project={project} />;
   if (step === 7) return <Charts project={project} />;
@@ -624,7 +634,28 @@ function CeaBoundaryForm({ project, update }: EditorProps) {
 function DataEntry({ project, update }: EditorProps) {
   if (project.kind === "forestry") return <ForestryTable project={project} update={update} />;
   if (project.kind === "product") return <ProductDataTable project={project} update={update} />;
-  return <ActivityTable project={project} update={update} />;
+  return <div className="stack"><DataPriorityGuide /><ActivityTable project={project} update={update} /></div>;
+}
+
+function DataPriorityGuide() {
+  return <Card title="数据优先级与交叉验证" note="按课程资料整理；正式项目还应执行适用标准、指南和数据质量控制要求。">
+    <div className="check-list">
+      <div><span><Check size={15} /></span><b>高 · 原始数据：</b>直接计量、监测获得的数据。</div>
+      <div><span><Check size={15} /></span><b>中 · 二次数据：</b>通过原始数据折算获得的数据，如根据购买量、库存变化或财务数据折算。</div>
+      <div><span><Check size={15} /></span><b>低 · 替代数据：</b>来自相似过程或活动的数据，如相似设备的冷媒填充量；应说明替代理由和影响。</div>
+    </div>
+    <p className="plain-copy">活动数据可结合能源平衡表、原料消耗表、财务报表等交叉验证；台账、记录、数据监测表应留存，以保证可追溯、可验证。</p>
+  </Card>;
+}
+
+function FactorSelectionGuide() {
+  return <Card title="排放因子选择口径" note="按课程资料整理；具体取值仍应以适用标准、指南和官方来源为准。">
+    <div className="check-list">
+      <div><span><Check size={15} /></span><b>优先级：</b>企业实测或通过能量平衡、物料平衡等方法测算的排放因子优先；指南缺省值、参考值作为参考，并在报告中标明来源与年份。</div>
+      <div><span><Check size={15} /></span><b>四项检查：</b>来源明确、有公信力、适用性（地区 / 行业 / 技术 / 年度）、时效性。</div>
+      <div><span><Check size={15} /></span><b>化石燃料：</b>CO₂ 排放因子可由“单位热值含碳量 × 碳氧化率 × 44/12”推导；低位发热量、单位热值含碳量可采用实测值或结算凭证值，否则采用适用缺省值并说明。</div>
+    </div>
+  </Card>;
 }
 
 function ActivityTable({ project, update }: EditorProps) {
@@ -810,7 +841,7 @@ function stepDescription(step: number, kind: ProjectKind) {
   if (kind === "forestry") return ["填写封面及项目身份。", "依次填写 A.1—A.8。", "依次填写 B.1—B.7.3，并核对计算底稿。", "填写 C.1—C.3 的日期与期限。", "填写 D.1—D.2 的环境影响。", "填写附件 1—6，并上传附件 2、3 扫描页。", "一键生成带待填写标记的 Word 草稿；正式版须通过检查。"][step - 1];
   if (kind === "disclosure") return ["填写披露主体、年度和报告标题。", "逐节填写经核实的披露文字。", "关联已有企业核算结果，记录凭证来源。", "检查待补项并导出可编辑 Word 草稿。"][step - 1];
   if (kind === "product") return productStepTexts[step - 1];
-  const texts = ["建立报告封面与项目识别信息。", "定义本次核算所覆盖的组织、过程或地块。", "录入 Scope 1、2、3 活动数据。", "集中核对参数值、来源和核实状态。", "查看关键指标及逐行计算审计链。", "将计算结果转换为可用于报告的专业文字。", "通过结构图、排序图和趋势图识别重点。", "比较基线与措施实施后的变化。", "配置报告封面、编制信息与人工结论。", "在 A4 版式中审阅并补充报告内容。", "完成最后检查并导出项目与正式文件。"]; return texts[step - 1];
+  const texts = ["建立报告封面与项目识别信息。", "定义本次核算所覆盖的组织、过程或地块。", "录入 Scope 1、2、3 活动数据；区分原始数据、二次数据与替代数据，并留存台账、记录和监测表供交叉验证。", "集中核对参数值、来源和核实状态；排放因子优先采用实测或测算值，并检查来源、适用性与时效性。", "查看关键指标及逐行计算审计链。", "将计算结果转换为可用于报告的专业文字。", "通过结构图、排序图和趋势图识别重点。", "比较基线与措施实施后的变化。", "配置报告封面、编制信息与人工结论。", "按报告章节审阅并补充：企业核算概述、核算开展、排放量计算、基准年与历史数据、数据质量与不确定性、保证/核查声明、管理与减排行动。", "完成最后检查并导出项目与正式文件。"]; return texts[step - 1];
 }
 
 const productStepLabels = ["项目概况", "边界设定", "数据录入", "参数与因子", "碳足迹计算", "结果解释", "排放结构", "热点与建议", "报告设置", "报告预览", "导出报告"];

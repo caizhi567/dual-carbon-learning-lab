@@ -1,5 +1,12 @@
 import type { CarbonProject, EnterpriseReport } from "@/src/types/project";
 
+/**
+ * 企业温室气体排放核算报告章节。
+ *
+ * 章节顺序与课程资料中的报告章节对应：组织与核算边界、核算方法与数据、
+ * 排放量结果、基准年与历史数据、数据质量与不确定性、保证/核查声明、
+ * 管理与减排行动；最后保留报告主体真实性承诺。
+ */
 export const enterpriseFieldGroups = [
   { id: "overview", title: "一、企业核算概述", fields: [
     ["purpose", "核算目的", "说明本次核算的业务目的，不要写成第三方核查结论。"],
@@ -26,20 +33,53 @@ export const enterpriseFieldGroups = [
     ["factorSource", "排放因子的获取和来源", "说明各因子的发布机构、年份、适用地区与核实状态。"],
     ["qualityControl", "计算与数据质量控制", "记录活动量、因子、单位、重复计入和异常波动的复核过程，以及修订人和日期。"],
     ["result", "排放量计算与汇总说明", "解释计算结果和异常值；数据表由项目活动记录自动生成。"],
+    ["intensity", "排放强度指标", "填写报告期采用的排放强度指标及计算口径，例如单位产品、单位产值或单位服务量排放强度；注明分母数据来源。无适用指标时请说明原因。"],
+    ["breakdown", "按设施、业务单元、地理区域或产品线划分的排放数据", "按管理需要列示分维度排放量（如设施/生产线、业务单元、厂区、产品线），说明归属口径及与总量的关系；不适用时请说明。"],
     ["limitations", "结果限制与待核实事项", "说明缺项、估算、未核实因子及报告用途限制；不把内部复核写成第三方核查结论。"],
   ] },
-  { id: "measures", title: "四、节能减排措施", fields: [
+  { id: "baseline", title: "四、基准年与历史数据", fields: [
+    ["baselineYear", "基准年", "填写基准年；首次核算可填写“首个核算年度（无历史数据）”并说明。"],
+    ["baselineTotal", "基准年排放量", "填写基准年排放量（tCO2e）及对应边界；与当前年度口径应可比。"],
+    ["baselineBoundary", "基准年边界与口径", "说明基准年组织边界、排放源、数据来源和计算方法，与当前年度是否一致。"],
+    ["baselineRecalculation", "基准年重算说明", "如因并购、剥离、边界或方法变化需要重算基准年，说明变化原因、影响和重算结果；未重算请说明理由。"],
+    ["historyTrend", "历史数据与趋势分析", "按年度列示可比历史排放数据（至少报告年度与基准年），解释变化原因；无历史数据时说明数据缺口。"],
+  ] },
+  { id: "quality", title: "五、数据质量与不确定性评估", fields: [
+    ["qualityEvaluation", "数据质量评估", "从代表性、完整性、准确性、一致性、可追溯性等方面评估活动数据和排放因子质量，说明高/中/低质量数据的分布及影响。"],
+    ["uncertaintyMethod", "不确定性评估方法", "说明采用定量估计、半定量分级或定性判断，并覆盖参数不确定性（如活动数据、排放因子）、场景不确定性和模型不确定性。"],
+    ["uncertaintyResult", "不确定性结果与原因", "填写主要不确定性来源、量化结果（如区间或百分比）或定性等级，并说明可能偏大或偏小的方向；无法量化时说明原因。"],
+  ] },
+  { id: "assurance", title: "六、保证/核查声明（如适用）", fields: [
+    ["assuranceStatus", "保证/核查情况", "说明是否开展内部复核、第三方核查或其他保证；未开展请如实填写“未开展”，不得写成已核查。"],
+    ["assuranceStatement", "保证/核查机构、范围与结论", "如开展，填写机构、依据标准、覆盖的边界与期间、核查意见或保证等级及其限制；内部复核不作为第三方核查声明。"],
+  ] },
+  { id: "measures", title: "七、管理与减排行动", fields: [
+    ["governance", "治理机制与职责", "说明管理层和部门的碳管理职责、决策与监督机制，以及报告期内的履职情况。"],
     ["management", "能源与碳排放管理制度", "填写企业已实行或计划实行的制度，区分现状与建议。"],
     ["monitoring", "生产运行与数据监测管理", "填写计量、记录、异常处理和归档措施。"],
     ["training", "员工培训与意识提升", "填写实际开展的培训和后续安排。"],
+    ["strategy", "战略与减排目标", "说明已批准或拟议的低碳战略、减排目标、覆盖范围与进度评估口径，区分现状与建议。"],
+    ["targets", "目标进展与减排成效", "说明目标完成进度、已实现减排量及核算方法；尚未量化时说明原因。"],
     ["actions", "企业节能降碳措施", "填写具体工艺、设备、办公或其他措施及证据。"],
   ] },
-  { id: "commitment", title: "报告主体真实性承诺", fields: [
+  { id: "commitment", title: "八、报告主体真实性承诺", fields: [
     ["commitment", "真实性承诺正文", "由报告主体确认最终文字；草稿中不预置承诺。"],
     ["signatory", "法人或授权代表", "填写签字人。"],
     ["signedDate", "签署日期", "填写签署日期。"],
   ] },
 ] as const;
+
+export type EnterpriseFieldGroup = {
+  id: string;
+  title: string;
+  fields: ReadonlyArray<readonly [string, string, string]>;
+};
+
+export function enterpriseFieldGroup(id: string): EnterpriseFieldGroup {
+  const group: EnterpriseFieldGroup | undefined = enterpriseFieldGroups.find((item) => item.id === id);
+  if (!group) throw new Error(`未知的报告章节：${id}`);
+  return group;
+}
 
 export const enterpriseProfileFields = [
   ["creditCode", "统一社会信用代码"], ["companyNature", "单位性质"], ["industry", "所属行业"],
@@ -66,7 +106,13 @@ export function enterpriseContent(project: CarbonProject): EnterpriseReport {
 
 export function enterpriseFormalProblems(project: CarbonProject): string[] {
   const content = enterpriseContent(project);
-  const required = ["purpose", "basis", "scope", "period", "team", "collection", "boundaryReview", "sources", "method", "activitySource", "factorSource", "result", "commitment"];
+  const required = [
+    "purpose", "basis", "scope", "period", "team", "collection", "boundaryReview", "sources",
+    "method", "activitySource", "factorSource", "result",
+    // 课程资料新增的报告章节：正式版至少要对基准年、数据质量与不确定性、保证/核查情况作出明确说明。
+    "baselineYear", "historyTrend", "qualityEvaluation", "uncertaintyResult", "assuranceStatus",
+    "commitment",
+  ];
   const missing = required.filter((key) => !(key === "scope" ? content.fields[key] || project.info.boundary : content.fields[key])?.trim());
   const labels = Object.fromEntries(enterpriseFieldGroups.flatMap((group) => group.fields.map(([id, label]) => [id, label])));
   const problems = missing.map((key) => `${labels[key] || key}尚未填写`);

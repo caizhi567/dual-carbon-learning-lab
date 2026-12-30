@@ -60,6 +60,8 @@ export interface ProductModel {
   exclusions?: string;
   assumptions?: string;
   dataQualityNote?: string;
+  /** 产品碳足迹不确定性说明（参数、场景与模型不确定性） */
+  uncertaintyNote?: string;
 }
 
 export interface ForestrySubcompartment {

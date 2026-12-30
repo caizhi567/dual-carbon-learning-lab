@@ -140,6 +140,7 @@ export async function buildProductDocxBlob(project: CarbonProject, mode: "draft"
     body("清单数据收集范围包括产品生命周期内各单元过程的物料输入与输出、能源使用、运输及废弃物处理等。应尽量采用来自组织实际拥有、运行或控制过程的初级数据；无法获取初级数据时，采用次级数据库数据，并说明数据库来源、年份以及地域、技术代表性。"),
     body(`数据来源与清单数据库：${show(profile.dataSources)}`),
     body(`数据质量说明：${show(profile.dataQualityNote)}`),
+    body(`不确定性说明：${show(profile.uncertaintyNote)}`),
     table(["数据统计项", "数量 / 说明"], [
       ["活动数据条数", `${data.quality.count} 条`],
       ["数据质量（高 / 中 / 低）", `${data.quality.high} / ${data.quality.medium} / ${data.quality.low}`],
