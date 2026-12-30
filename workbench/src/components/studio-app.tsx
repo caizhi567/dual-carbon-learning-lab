@@ -301,8 +301,8 @@ function Dashboard({ initialExpandedDomain, onOpenLearning, onOpenRegional }: { 
               <strong>企业碳排放核算（全国碳市场）</strong>
               <p>发电、钢铁、水泥、铝冶炼四行业：先判定是否纳入（年度直接排放 2.6 万吨 CO₂e 门槛），纳入的按最新官方指南逐步填表、计算并直接出报告；未纳入的先空着。</p>
               <div className="kind-card-actions">
-                <button type="button" onClick={() => openCreate("emission")}>新建组织核算项目 <ChevronRight size={16} /></button>
-                <button type="button" className="kind-card-link" onClick={() => openCreate("emission-report")}>打开通用报告流程（11 步） <ChevronRight size={16} /></button>
+                <button type="button" onClick={() => openCreate("emission")}>全国碳配额项目核算 <ChevronRight size={16} /></button>
+                <button type="button" className="kind-card-link" onClick={() => openCreate("emission-report")}>通用企业碳排放核算 <ChevronRight size={16} /></button>
                 <button type="button" className="kind-card-link" onClick={() => openLearning("organization")}>企业温室气体核算指南 <ChevronRight size={16} /></button>
               </div>
             </article>

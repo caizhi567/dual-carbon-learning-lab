@@ -12,8 +12,9 @@ test("通用 11 步报告流程与课程报告章节已接入工作台", async (
 
   // 首页保留可找到的 11 步通用报告流程入口，且与全国碳市场官方填报入口并列。
   assert.match(studio, /emission-report/);
-  assert.match(studio, /打开通用报告流程（11 步）/);
-  assert.match(studio, /新建组织核算项目/);
+  assert.match(studio, /通用企业碳排放核算/);
+  assert.match(studio, /全国碳配额项目核算/);
+  assert.match(studio, /企业温室气体核算指南/);
 
   // 课程资料中的报告章节：已有内容不重复，补齐基准年、不确定性、保证/核查、管理与减排行动。
   for (const chapter of ["基准年与历史数据", "数据质量与不确定性评估", "保证/核查声明（如适用）", "管理与减排行动"]) {

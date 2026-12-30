@@ -141,7 +141,7 @@ function CetsWorkspaceInner({ project, updateCurrent, persistCurrent, closeProje
             <strong>当前覆盖</strong>
             <span>发电、钢铁、水泥、铝冶炼 4 个行业</span>
             <strong>另一条流程</strong>
-            <span>需要 Carbon Report Studio 11 步通用报告流程？返回工作台首页，点击“打开通用报告流程（11 步）”。</span>
+            <span>需要 Carbon Report Studio 11 步通用报告流程？返回工作台首页，点击“通用企业碳排放核算”。</span>
           </div>
         </aside>
 
