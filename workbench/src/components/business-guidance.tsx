@@ -15,9 +15,9 @@ const guides: Record<Mode, { intro: string; steps: Step[] }> = {
     steps: [
       { title: "确认产品是否适用", action: "记录出口产品、海关编码、出口目的地与年度；由欧盟进口方核对 CBAM 适用范围和门槛。", output: "产品与交易清单", source: "欧盟委员会 CBAM 正式阶段", url: cbamSource },
       { title: "确认申报人与生产设施", action: "明确欧盟授权申报人、境外生产设施、生产商和数据联系人，保留供应链对应关系。", output: "主体与设施对应表", source: "欧盟委员会 CBAM 正式阶段", url: cbamSource },
-      { title: "划定产品与生产过程边界", action: "按适用产品规则识别生产过程、投入物、直接和间接排放；记录排除项及依据。", output: "生产过程与排放源清单", source: "欧盟委员会实施指南", url: "https://taxation-customs.ec.europa.eu/news/european-commission-publishes-series-guidance-documents-support-cbam-implementation-definitive-2026-08-14_en" },
+      { title: "划定产品与生产过程边界", action: "按适用产品规则区分简单货物与复杂货物，识别生产过程、投入物、直接排放、生产耗电间接排放及 CBAM 前驱体隐含排放；记录排除项及依据。", output: "生产过程与排放源清单", source: "欧盟委员会实施指南", url: "https://taxation-customs.ec.europa.eu/news/european-commission-publishes-series-guidance-documents-support-cbam-implementation-definitive-2026-08-14_en" },
       { title: "收集活动数据与证据", action: "按报告期整理产量、能源、原料、电力、监测记录和采购凭证，注明单位与数据来源。", output: "活动数据及证据台账", source: "欧盟委员会实施指南", url: "https://taxation-customs.ec.europa.eu/news/european-commission-publishes-series-guidance-documents-support-cbam-implementation-definitive-2026-08-14_en" },
-      { title: "核对嵌入排放与核验要求", action: "按适用方法计算并复核产品嵌入排放，核对核验、默认值及已支付碳价证明的适用条件。", output: "计算底稿与待核验问题表", source: "欧盟委员会 CBAM 核验说明", url: "https://taxation-customs.ec.europa.eu/carbon-border-adjustment-mechanism/cbam-verification_en" },
+      { title: "核对嵌入排放与核验要求", action: "按适用方法计算单位商品特定隐含排放 SEE（复杂货物计入前驱体隐含排放），据进口数量、欧盟同类商品免费排放额度和原产国已支付碳价复核应清缴证书数与成本情景；核对核验、默认值及已支付碳价证明的适用条件。", output: "计算底稿与待核验问题表", source: "欧盟委员会 CBAM 核验说明", url: "https://taxation-customs.ec.europa.eu/carbon-border-adjustment-mechanism/cbam-verification_en" },
       { title: "向欧盟申报人交付资料", action: "整理可追溯的数据包与说明，确认欧盟申报人接收和反馈；申报与证书义务以欧盟主体适用规则为准。", output: "交付清单与反馈记录", source: "欧盟委员会 CBAM 正式阶段", url: cbamSource },
     ],
   },
