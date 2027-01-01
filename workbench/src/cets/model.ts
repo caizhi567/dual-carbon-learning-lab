@@ -29,7 +29,7 @@ export function createDefaultCetsData(): CetsData {
 }
 
 export function newPowerUnit(index = 0): CetsPowerUnitRow {
-  return { id: uid(), unitName: `${index + 1}#机组`, fuelType: "燃煤", fuelName: "烟煤", unitClass: "常规燃煤机组", capacityMw: 0, boiler: "", source: "" };
+  return { id: uid(), unitName: `${index + 1}#机组`, fuelType: "燃煤", fuelName: "烟煤", unitClass: "常规燃煤机组", capacityMw: 0, boiler: "", boilerType: "", coolingType: "", source: "" };
 }
 
 export function newFuelRow(industry: CetsIndustry, options: { unitName?: string; equipment?: string } = {}): CetsFuelRow {

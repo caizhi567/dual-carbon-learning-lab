@@ -426,3 +426,15 @@
 .ghg-empty { color: #9aaba5; }
 @media (max-width: 960px) { .ghg-scope-grid, .ghg-tier-grid { grid-template-columns: 1fr; } .ghg-two, .ghg-task-grid { grid-template-columns: 1fr; } }
 @media (max-width: 760px) { .ghg-flow { grid-template-columns: 1fr; } .ghg-rail { position: static; } .ghg-proc { grid-template-columns: 1fr; } .ghg-proc-side { grid-auto-flow: column; place-content: center; gap: 8px; } .ghg-proc-parallel { grid-template-columns: 1fr; } }
+.export-buttons .export-group-title {
+  display: block;
+  margin: 8px 0 0;
+  padding: 7px 2px 1px;
+  border-top: 1px solid #e4e9e7;
+  color: #6f7e79;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: .3px;
+}
+.export-buttons .export-group-title:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
+.export-buttons button { text-align: left; line-height: 1.35; height: auto; min-height: 40px; padding-top: 8px; padding-bottom: 8px; }

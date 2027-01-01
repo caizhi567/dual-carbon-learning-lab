@@ -8,7 +8,9 @@ import {
 import { useProjectStore } from "@/src/store/project-store";
 import type { CarbonProject } from "@/src/types/project";
 import { calculateCets, fmt, fuelRowEmission, type CetsCalcResult } from "@/src/cets/calc";
-import { buildCetsDocxBlob } from "@/src/cets/docx";
+import {
+  buildCetsAppendixIndexDocxBlob, buildCetsDisclosureDocxBlob, buildCetsDocxBlob, buildCetsQualityPlanDocxBlob,
+} from "@/src/cets/docx";
 import { exportCetsWorkbook } from "@/src/cets/excel";
 import {
   ALUMINUM_CARBONATES, ALUMINUM_DEFAULTS, CEMENT_ALT_RAW, CEMENT_CLINKER_EF, CEMENT_EQUIPMENTS,
@@ -20,16 +22,20 @@ import {
   createDefaultCetsData, newAltRawRow, newClinkerLine, newElectrolysisCell, newFactorRow, newFuelRow,
   newPowerUnit, newProcessProduct, newSteelBlendRow, newSteelProcessRow,
 } from "@/src/cets/model";
+import { exportCetsReportPackage } from "@/src/cets/package";
 import { cetsProfileFieldDefs, cetsSources } from "@/src/cets/report";
 import type {
   CetsAltRawRow, CetsBlendPowerRow, CetsClinkerLine, CetsData, CetsElectrolysisCell, CetsFactorRow, CetsFuelRow,
   CetsIndustry, CetsPowerUnitRow, CetsProcessProductRow, CetsProcessRow,
 } from "@/src/cets/types";
-import { exportProjectJson } from "@/src/reports/data-exchange";
-import { exportDocx, exportPdf } from "@/src/reports/export";
+import { download, exportProjectJson, safeName } from "@/src/reports/data-exchange";
+import { exportPdf } from "@/src/reports/export";
 import { CetsReportDocument } from "./cets-report-document";
 
 type UpdateData = (fn: (data: CetsData) => CetsData) => void;
+type CetsExportKind = "draft" | "formal" | "pdf" | "xlsx" | "json" | "quality" | "disclosure" | "appendix" | "package";
+
+const appendixLabel = (value: string) => value.replace(/\s+/g, "");
 
 const STEPS = [
   { id: 1, label: "纳入判定", icon: ShieldCheck, desc: "选择企业所属行业、确认是否属于纳入范围、填写年度直接排放量，判断是否达到 2.6 万吨二氧化碳当量门槛。" },
@@ -38,7 +44,7 @@ const STEPS = [
   { id: 4, label: "填表：活动数据", icon: Database, desc: "按官方报告附表逐项填入活动数据、缺省因子、数据来源与核实状态。" },
   { id: 5, label: "计算与汇总", icon: Calculator, desc: "按官方公式实时计算分项排放量、汇总排放量与公式链。" },
   { id: 6, label: "数据质量", icon: ListChecks, desc: "填写数据质量控制方案、计量检测与证据台账说明。" },
-  { id: 7, label: "报告与导出", icon: FileBarChart, desc: "预览按官方附表格式生成的年度排放报告，导出 Word / Excel / PDF。" },
+  { id: 7, label: "报告与导出", icon: FileBarChart, desc: "按所选行业指南附录生成年度排放报告、数据质量控制方案、信息公开表和附录依据，支持整套报告包。" },
 ] as const;
 
 const numText = (value: number) => (value === 0 ? "" : value);
@@ -91,12 +97,40 @@ function CetsWorkspaceInner({ project, updateCurrent, persistCurrent, closeProje
     setStep(target);
     window.scrollTo({ top: 0 });
   }
-  async function runExport(kind: "draft" | "formal" | "pdf" | "xlsx" | "json") {
+  async function runExport(kind: CetsExportKind) {
     setBusy(kind);
     setError("");
     try {
       await persistCurrent();
-      if (kind === "draft" || kind === "formal") await exportDocx(project, kind);
+      const exportGuide = cetsGuide(data.industry);
+      const requireGuide = () => {
+        if (!exportGuide) throw new Error("请先选择企业所属行业");
+        return exportGuide;
+      };
+      const baseName = `${safeName(project.info.name)}-${exportGuide ? exportGuide.facility : "未选择行业"}`;
+      if (kind === "draft" || kind === "formal") {
+        const currentGuide = requireGuide();
+        download(
+          await buildCetsDocxBlob(project, kind),
+          `${baseName}-企业温室气体排放报告-${appendixLabel(currentGuide.reportAppendix)}-${kind === "formal" ? "正式版" : "草稿"}.docx`,
+        );
+      }
+      else if (kind === "quality") {
+        const currentGuide = requireGuide();
+        download(await buildCetsQualityPlanDocxBlob(project), `${baseName}-数据质量控制方案-${appendixLabel(currentGuide.qualityAppendix)}.docx`);
+      }
+      else if (kind === "disclosure") {
+        const currentGuide = requireGuide();
+        download(await buildCetsDisclosureDocxBlob(project), `${baseName}-信息公开表-${appendixLabel(currentGuide.disclosureAppendix)}.docx`);
+      }
+      else if (kind === "appendix") {
+        requireGuide();
+        download(await buildCetsAppendixIndexDocxBlob(project), `${baseName}-指南附录与参数依据.docx`);
+      }
+      else if (kind === "package") {
+        requireGuide();
+        await exportCetsReportPackage(project, calc.dataComplete ? "formal" : "draft");
+      }
       else if (kind === "pdf") await exportPdf(project);
       else if (kind === "xlsx") exportCetsWorkbook(project);
       else exportProjectJson(project);
@@ -428,7 +462,7 @@ function StepProfile({ project, data, updateData, updateInfo, updateReport }: {
           <Field label="单位名称（报告主体）"><input value={project.info.client} onChange={(e) => updateInfo({ client: e.target.value })} placeholder="营业执照登记的单位全称" /></Field>
           <Field label="核算年度"><input type="number" value={project.info.year || ""} onChange={(e) => updateInfo({ year: Number(e.target.value) || new Date().getFullYear() })} /></Field>
           {cetsProfileFieldDefs().map((field) => (
-            <Field key={field.key} label={field.label} wide={field.key === "remark"}>
+            <Field key={field.key} label={field.label} wide={field.wide || field.key === "remark"}>
               <input value={data.profile[field.key] || ""} onChange={(e) => setProfile(field.key, e.target.value)} placeholder={field.key === "industryCode" && guide ? `例如：${guide.code}` : undefined} />
             </Field>
           ))}
@@ -578,7 +612,7 @@ function PowerForm({ data, updateData }: { data: CetsData; updateData: UpdateDat
       <Card title="附表 C.2 机组及生产设施信息" note="按机组逐台填写；自备电厂一并填列。" action={<AddButton label="添加机组" onClick={() => setUnits([...power.units, newPowerUnit(power.units.length)])} />}>
         <div className="table-scroll">
           <table className="data-table cets-unit-table">
-            <thead><tr><th>机组名称</th><th>燃料类型</th><th>燃料名称</th><th>机组类别</th><th>装机容量 MW</th><th>锅炉 / 燃气轮机</th><th>数据来源</th><th /></tr></thead>
+            <thead><tr><th>机组名称</th><th>燃料类型</th><th>燃料名称</th><th>机组类别</th><th>装机容量 MW</th><th>锅炉 / 燃气轮机</th><th>锅炉类型</th><th>汽轮机排汽冷却方式</th><th>数据来源</th><th /></tr></thead>
             <tbody>
               {power.units.map((unit) => (
                 <tr key={unit.id}>
@@ -588,6 +622,8 @@ function PowerForm({ data, updateData }: { data: CetsData; updateData: UpdateDat
                   <td><select value={unit.unitClass} onChange={(e) => setUnit(unit.id, { unitClass: e.target.value })}>{["常规燃煤机组", "非常规燃煤机组", "燃气机组", "燃油机组", "热电联产机组", "其他"].map((item) => <option key={item} value={item}>{item}</option>)}</select></td>
                   <td><input type="number" min={0} step="any" value={numText(unit.capacityMw)} onChange={(e) => setUnit(unit.id, { capacityMw: Number(e.target.value) || 0 })} /></td>
                   <td><input value={unit.boiler} onChange={(e) => setUnit(unit.id, { boiler: e.target.value })} placeholder="锅炉 / 燃气轮机型号" /></td>
+                  <td><input value={unit.boilerType || ""} onChange={(e) => setUnit(unit.id, { boilerType: e.target.value })} placeholder="煤粉炉 / 循环流化床等" /></td>
+                  <td><input value={unit.coolingType || ""} onChange={(e) => setUnit(unit.id, { coolingType: e.target.value })} placeholder="水冷开式 / 空冷等" /></td>
                   <td><input value={unit.source || ""} onChange={(e) => setUnit(unit.id, { source: e.target.value })} placeholder="生产台账 / 铭牌" /></td>
                   <td><button className="icon-button danger" onClick={() => setUnits(power.units.filter((item) => item.id !== unit.id))}><Trash2 size={15} /></button></td>
                 </tr>
@@ -936,7 +972,7 @@ function StepQuality({ data, updateData }: { data: CetsData; updateData: UpdateD
   const setQuality = (patch: Partial<CetsData["quality"]>) => updateData((d) => ({ ...d, quality: { ...d.quality, ...patch } }));
   return (
     <div className="stack">
-      <Card title="数据质量控制方案" note="说明计量器具配备与检定、检测频次、缺失数据处理、月度信息化存证（每月结束后 40 个自然日内上传全国碳市场管理平台）等安排。">
+      <Card title={`数据质量控制方案${guide ? `（${guide.qualityAppendix}）` : ""}`} note="说明计量器具配备与检定、检测频次、缺失数据处理、月度信息化存证（每月结束后 40 个自然日内上传全国碳市场管理平台）等安排。留空时，报告与导出会按所选行业指南自动生成通用条款，正式报送前请结合企业实际复核。">
         <div className="form-grid">
           <Field label="数据质量控制方案" wide><textarea rows={6} value={data.quality.dqPlan} onChange={(e) => setQuality({ dqPlan: e.target.value })} placeholder="例如：燃料消耗量采用校验合格的皮带秤计量，每月校验一次；燃煤元素碳含量每日入炉煤检测加权平均……" /></Field>
           <Field label="计量器具与检测说明" wide><textarea rows={4} value={data.quality.meterNote} onChange={(e) => setQuality({ meterNote: e.target.value })} placeholder="计量器具名称、编号、检定 / 校准周期，检测报告编号（CMA / CNAS）等" /></Field>
@@ -966,7 +1002,7 @@ function StepQuality({ data, updateData }: { data: CetsData; updateData: UpdateD
 
 function StepReport({ project, data, calc, busy, error, updateReport, onExport }: {
   project: CarbonProject; data: CetsData; calc: CetsCalcResult; busy: string | null; error: string;
-  updateReport: (patch: Partial<CarbonProject["report"]>) => void; onExport: (kind: "draft" | "formal" | "pdf" | "xlsx" | "json") => void;
+  updateReport: (patch: Partial<CarbonProject["report"]>) => void; onExport: (kind: CetsExportKind) => void;
 }) {
   const guide = cetsGuide(data.industry);
   const inScope = calc.verdict.status === "in" && !!guide;
@@ -976,7 +1012,7 @@ function StepReport({ project, data, calc, busy, error, updateReport, onExport }
       <div className="export-preview"><CetsReportDocument project={project} /></div>
       <aside className="export-panel">
         <h2>年度排放报告</h2>
-        <p className="export-note">{inScope ? `按 ${guide.guidelineTitle}（${guide.guidelineCode}）附录格式生成：封面、基本信息、核算边界与排放源、核算方法、计算过程、报告附表与资料清单。` : "未纳入全国碳市场配额履约管理范围，暂不出具排放报告；可导出项目 JSON 备份。"}</p>
+        <p className="export-note">{inScope && guide ? `当前行业：${guide.label}。年度排放报告按${guide.reportAppendix}编制（${guide.reportTables.length}张附表）；数据质量控制方案按${guide.qualityAppendix}；信息公开表按${guide.disclosureAppendix}；附录依据覆盖${guide.appendixIndex.map((item) => `附录${item.code}`).join("、")}。` : "未纳入全国碳市场配额履约管理范围，暂不出具排放报告；可导出项目 JSON 备份。"}</p>
         <div className="cets-export-progress">
           <div><span>填表进度</span><b>{calc.progress.percent}%</b></div>
           <i><b style={{ width: `${calc.progress.percent}%` }} /></i>
@@ -988,8 +1024,15 @@ function StepReport({ project, data, calc, busy, error, updateReport, onExport }
         {error && <div className="export-warning"><CircleAlert /><div><strong>操作未完成</strong><p>{error}</p></div></div>}
         {inScope && !calc.dataComplete && <div className="export-warning"><CircleAlert /><div><strong>尚未填写有效活动数据</strong><p>请先完成「填表：活动数据」，否则报告附表为空、排放量为 0。</p></div></div>}
         <div className="export-buttons">
+          <span className="export-group-title">年度排放报告 · {guide ? guide.reportAppendix : "指南附录"}</span>
           <button disabled={busy !== null || !formalReady} onClick={() => onExport("formal")} className="primary-export"><Download />{busy === "formal" ? "正在生成…" : "导出正式版 Word 报告"}</button>
-          <button disabled={busy !== null || !inScope} onClick={() => onExport("draft")}><Download />{busy === "draft" ? "正在生成…" : "导出 Word 草稿（带待填写标记）"}</button>
+          <button disabled={busy !== null || !inScope} onClick={() => onExport("draft")}><Download />{busy === "draft" ? "正在生成…" : "导出 Word 草稿（未填项自动标记）"}</button>
+          <span className="export-group-title">指南要求文件与附录依据</span>
+          <button disabled={busy !== null || !inScope} onClick={() => onExport("quality")}><ListChecks />{busy === "quality" ? "正在生成…" : `数据质量控制方案（${guide ? guide.qualityAppendix : "附录 B / D"}）`}</button>
+          <button disabled={busy !== null || !formalReady} onClick={() => onExport("disclosure")}><ShieldCheck />{busy === "disclosure" ? "正在生成…" : `信息公开表（${guide ? guide.disclosureAppendix : "附录 D / F"}）`}</button>
+          <button disabled={busy !== null || !inScope} onClick={() => onExport("appendix")}><BookOpen />{busy === "appendix" ? "正在生成…" : `指南附录与参数依据（${guide && guide.appendixIndex.length ? `附录 ${guide.appendixIndex[0].code}–${guide.appendixIndex[guide.appendixIndex.length - 1].code}` : "指南附录"}）`}</button>
+          <span className="export-group-title">整套报告包与数据文件</span>
+          <button disabled={busy !== null || !inScope} onClick={() => onExport("package")}><Download />{busy === "package" ? "正在打包…" : "全套报告包 ZIP（报告＋质控＋公开表＋附录依据＋工作簿＋备份）"}</button>
           <button disabled={busy !== null || !inScope} onClick={() => onExport("xlsx")}><Database />{busy === "xlsx" ? "正在生成…" : "导出核算工作簿 Excel（附表 + 计算过程）"}</button>
           <button disabled={busy !== null || !inScope} onClick={() => onExport("pdf")}><FileBarChart />{busy === "pdf" ? "正在生成…" : "导出报告 PDF（当前网页预览）"}</button>
           <button disabled={busy !== null} onClick={() => onExport("json")}><FileText />项目备份 JSON</button>
