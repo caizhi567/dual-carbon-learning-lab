@@ -79,6 +79,10 @@ export interface CetsPowerUnitRow {
   unitClass: string;
   capacityMw: number;
   boiler: string;
+  /** 锅炉类型（发电信息公开附表 D.2） */
+  boilerType?: string;
+  /** 汽轮机排汽冷却方式（发电信息公开附表 D.2） */
+  coolingType?: string;
   source?: string;
 }
 

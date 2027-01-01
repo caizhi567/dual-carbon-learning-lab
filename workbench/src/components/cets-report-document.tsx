@@ -3,7 +3,7 @@
 import type { CarbonProject } from "@/src/types/project";
 import { calculateCets, fmt } from "@/src/cets/calc";
 import { cetsGuide } from "@/src/cets/factors";
-import { cetsProfileRows, cetsReportTables, cetsSources } from "@/src/cets/report";
+import { cetsProfileRows, cetsQualityNarrative, cetsReportTables, cetsSources } from "@/src/cets/report";
 import { cetsReportTitle } from "@/src/cets/docx";
 
 /** 报告预览（HTML，用于网页预览与 PDF 导出 #report-document） */
@@ -15,6 +15,7 @@ export function CetsReportDocument({ project }: { project: CarbonProject }) {
   const profile = cetsProfileRows(project, data);
   const tables = cetsReportTables(project, data, calc);
   const sources = cetsSources(data);
+  const quality = cetsQualityNarrative(data);
 
   if (!guide || calc.verdict.status !== "in") {
     return (
@@ -89,14 +90,16 @@ export function CetsReportDocument({ project }: { project: CarbonProject }) {
 
       <section className="report-section">
         <header><span>05</span><h2>数据质量控制</h2></header>
-        <p><strong>数据质量控制方案：</strong>{data.quality.dqPlan || "【待填写】"}</p>
-        <p><strong>计量与检测说明：</strong>{data.quality.meterNote || "【待填写】"}</p>
-        <p><strong>证据与台账说明：</strong>{data.quality.evidenceNote || "【待填写】"}</p>
+        <p><strong>数据质量控制方案：</strong>{quality.dqPlan}</p>
+        <p><strong>计量与检测说明：</strong>{quality.meterNote}</p>
+        <p><strong>证据与台账说明：</strong>{quality.evidenceNote}</p>
         <p><strong>内部复核：</strong>{data.quality.reviewer || "【待填写】"} · {data.quality.reviewDate || "【待填写】"}</p>
       </section>
 
       <section className="report-section">
         <header><span>06</span><h2>报告附表</h2></header>
+        <p><strong>报告格式依据：</strong>{guide.reportAppendix}（共 {guide.reportTables.length} 张附表）</p>
+        <p className="cets-report-note">附表目录：{guide.reportTables.join("；")}</p>
         {tables.map((item) => (
           <div key={item.id} className="cets-report-table-block">
             <h3>{item.title}</h3>
@@ -113,15 +116,22 @@ export function CetsReportDocument({ project }: { project: CarbonProject }) {
         ))}
       </section>
 
+      <section className="report-section">
+        <header><span>07</span><h2>声明</h2></header>
+        <p>本单位对本报告的真实性、完整性、准确性负责。如本报告中的信息及支撑材料与实际情况不符，本单位愿承担相应的法律责任，并承担由此产生的一切后果。</p>
+        <p>特此声明。</p>
+        <p>法定代表人（或授权代表）：【待填写】　报告主体（盖章）：{project.info.client || "【待填写】"}　日期：{project.report.date || "【待填写】"}</p>
+      </section>
+
       {project.report.customConclusion?.trim() && (
         <section className="report-section">
-          <header><span>07</span><h2>编制结论</h2></header>
+          <header><span>08</span><h2>编制结论</h2></header>
           <p>{project.report.customConclusion}</p>
         </section>
       )}
 
       <section className="report-section">
-        <header><span>{project.report.customConclusion?.trim() ? "08" : "07"}</span><h2>编制依据与资料清单</h2></header>
+        <header><span>{project.report.customConclusion?.trim() ? "09" : "08"}</span><h2>编制依据与资料清单</h2></header>
         {sources.map((source) => <p key={source.url + source.name}><strong>{source.name}</strong>{source.code ? `（${source.code}）` : ""}{source.date ? `，${source.date}` : ""}</p>)}
         <ul className="cets-report-checklist">{guide.checklist.map((item) => <li key={item}>□ {item}</li>)}</ul>
         <div className="report-footer">本报告由 Carbon Report Studio 根据企业录入的活动数据、缺省因子与官方指南自动生成，不构成第三方核查结论；正式报送前应完成数据核实、内部复核与必要的第三方核查。报告主体（盖章）：{project.info.client || "【待填写】"}</div>

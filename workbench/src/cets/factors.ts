@@ -178,6 +178,7 @@ export const ALUMINUM_CARBONATES: Array<[string, number]> = [["石灰石", 0.44]
 export interface CetsSourceDef { name: string; desc: string; gas: string; basis: string; }
 export interface CetsGuideStep { title: string; points: string[]; }
 export interface CetsScopeOption { value: "in" | "out"; label: string; note: string; }
+export interface CetsAppendixDef { code: string; title: string; }
 
 export interface CetsIndustryGuide {
   id: CetsFuelIndustry;
@@ -204,6 +205,14 @@ export interface CetsIndustryGuide {
   steps: CetsGuideStep[];
   checklist: string[];
   reportTables: string[];
+  /** 报告正文所依据的附录（发电/钢铁/铝冶炼为附录 C，水泥为附录 E） */
+  reportAppendix: string;
+  /** 数据质量控制方案所依据的附录（水泥为附录 D，其余为附录 B） */
+  qualityAppendix: string;
+  /** 报告信息公开格式所依据的附录（水泥为附录 F，其余为附录 D） */
+  disclosureAppendix: string;
+  /** 指南附录索引 */
+  appendixIndex: CetsAppendixDef[];
   /** 主要公式（供界面展示） */
   formula: string;
 }
@@ -255,6 +264,14 @@ export const CETS_GUIDES: Record<CetsFuelIndustry, CetsIndustryGuide> = {
       "数据质量控制方案及月度信息化存证记录",
     ],
     reportTables: ["附表 C.1 重点排放单位基本信息", "附表 C.2 机组及生产设施信息", "附表 C.3 化石燃料燃烧排放表", "附表 C.4 生产数据及排放量汇总表", "附表 C.5 元素碳含量和低位发热量的确定方式", "附表 C.6 辅助参数报告项"],
+    reportAppendix: "附录 C", qualityAppendix: "附录 B", disclosureAppendix: "附录 D",
+    appendixIndex: [
+      { code: "A", title: "常用化石燃料相关参数缺省值" },
+      { code: "B", title: "数据质量控制方案要求" },
+      { code: "C", title: "报告内容及格式要求（附表 C.1—C.6）" },
+      { code: "D", title: "温室气体重点排放单位信息公开格式" },
+      { code: "E", title: "排放报告辅助参数计算方法" },
+    ],
     formula: "E燃烧 = Σ（FCi × Car,i × OFi × 44/12），未实测元素碳时 Car,i = NCVar,i × CCi",
   },
   steel: {
@@ -303,7 +320,17 @@ export const CETS_GUIDES: Record<CetsFuelIndustry, CetsIndustryGuide> = {
       "计量器具检定 / 校准证书（校准周期不超过 12 个月）",
       "数据质量控制方案及关键参数月度信息化存证记录",
     ],
-    reportTables: ["附表 C.1 企业基本信息表", "附表 C.2 工序生产设施信息表", "附表 C.3 企业层级生产数据及排放量表", "附表 C.4 工序生产数据及排放量表", "附表 C.5 排放量汇总表", "附表 C.6 辅助报告项", "附表 C.7 其他信息"],
+    reportTables: ["附表 C.1 企业基本信息表", "附表 C.2 工序生产设施信息表", "附表 C.3 企业层级生产数据及排放量表", "附表 C.4 工序生产数据及排放量表", "附表 C.5 排放量汇总表", "附表 C.6 辅助报告项", "附表 C.7 其他信息", "附表 C.8 烟气二氧化碳排放自动监测日平均值月报表"],
+    reportAppendix: "附录 C", qualityAppendix: "附录 B", disclosureAppendix: "附录 D",
+    appendixIndex: [
+      { code: "A", title: "相关参数缺省值（附表 A.1、A.2）" },
+      { code: "B", title: "数据质量控制方案要求" },
+      { code: "C", title: "报告内容及格式要求（附表 C.1—C.8）" },
+      { code: "D", title: "温室气体排放报告信息公开格式" },
+      { code: "E", title: "排放报告辅助参数报告项核算方法" },
+      { code: "F", title: "计量器具配备要求指引" },
+      { code: "G", title: "钢铁联合生产企业报告主体示例" },
+    ],
     formula: "E企业 = Σ（FC × NCV × CC × 44/12）+ Σ（P碳酸盐 × EF）+ P电极 × EF电极 + Σ（M含碳原料 × EF）− Σ（AD含碳产品 × EF）",
   },
   cement: {
@@ -350,7 +377,16 @@ export const CETS_GUIDES: Record<CetsFuelIndustry, CetsIndustryGuide> = {
       "计量器具检定 / 校准证书（电子汽车衡、轨道衡、皮带秤等）",
       "数据质量控制方案及熟料生产关键参数月度信息化存证记录",
     ],
-    reportTables: ["附表 E.1 企业基本信息", "附表 E.2 生产线及排放设施信息", "附表 E.3 熟料生产化石燃料燃烧排放表", "附表 E.4 熟料生产过程排放表", "附表 E.5 熟料生产数据及排放量汇总表", "附表 E.7 企业层级生产数据、排放量汇总及辅助参数报告表"],
+    reportTables: ["附表 E.1 企业基本信息", "附表 E.2 生产线及排放设施信息", "附表 E.3 熟料生产化石燃料燃烧排放表", "附表 E.4 熟料生产过程排放表", "附表 E.5 熟料生产数据及排放量汇总表", "附表 E.6 熟料生产辅助参数报告表", "附表 E.7 企业层级生产数据、排放量汇总及辅助参数报告表", "附表 E.8 其他信息", "附表 E.9 烟气二氧化碳排放自动监测日平均值月报表"],
+    reportAppendix: "附录 E", qualityAppendix: "附录 D", disclosureAppendix: "附录 F",
+    appendixIndex: [
+      { code: "A", title: "常用化石燃料相关参数缺省值（附表 A.1）" },
+      { code: "B", title: "熟料盘库方法（附表 B.1）" },
+      { code: "C", title: "熟料的过程排放因子及常用非碳酸盐替代原料的扣减系数（附表 C.1、C.2）" },
+      { code: "D", title: "数据质量控制方案要求" },
+      { code: "E", title: "报告内容及格式要求（附表 E.1—E.9）" },
+      { code: "F", title: "企业温室气体排放报告信息公开格式" },
+    ],
     formula: "E燃烧 = Σ（FC × NCV × CC × OF × 44/12）；E过程,j = Qck,j × EFck,j − Σ（Qa,p,j × EFa,p）；Ec = E燃烧 + Σ E过程,j",
   },
   aluminum: {
@@ -398,7 +434,15 @@ export const CETS_GUIDES: Record<CetsFuelIndustry, CetsIndustryGuide> = {
       "计量器具检定 / 校准证书",
       "数据质量控制方案及铝电解工序关键参数月度信息化存证记录",
     ],
-    reportTables: ["附表 C.1 企业基本信息表", "附表 C.2 铝电解工序生产设施信息表", "附表 C.3 铝电解工序能源作为原材料用途的排放表", "附表 C.4 铝电解工序阳极效应排放表", "附表 C.5 铝电解工序生产数据及排放量汇总表", "附表 C.7 企业层级化石燃料燃烧排放表", "附表 C.8 企业层级碳酸盐分解排放表", "附表 C.9 铝冶炼设施排放量汇总表", "附表 C.10 企业层级排放量汇总表"],
+    reportTables: ["附表 C.1 企业基本信息表", "附表 C.2 铝电解工序生产设施信息表", "附表 C.3 铝电解工序能源作为原材料用途的排放表", "附表 C.4 铝电解工序阳极效应排放表", "附表 C.5 铝电解工序生产数据及排放量汇总表", "附表 C.6 企业层级生产设施信息表", "附表 C.7 企业层级化石燃料燃烧排放表", "附表 C.8 企业层级碳酸盐分解排放表", "附表 C.9 铝冶炼设施排放量汇总表", "附表 C.10 企业层级排放量汇总表", "附表 C.11 辅助参数报告项1：铝电解工序交流电耗", "附表 C.12 辅助参数报告项2：企业层级净购入使用电量", "附表 C.13 辅助参数报告项3：企业层级净购入使用热量", "附表 C.14 其他信息"],
+    reportAppendix: "附录 C", qualityAppendix: "附录 B", disclosureAppendix: "附录 D",
+    appendixIndex: [
+      { code: "A", title: "相关参数缺省值（附表 A.1—A.3）" },
+      { code: "B", title: "数据质量控制方案要求" },
+      { code: "C", title: "排放报告格式要求（附表 C.1—C.14）" },
+      { code: "D", title: "企业温室气体排放报告信息公开格式" },
+      { code: "E", title: "排放报告辅助参数报告项核算方法" },
+    ],
     formula: "E原材料 = C阳极净耗 ×（1 − S − A）× 44/12；E阳极效应 = EFCF4 × P × GWPCF4 × 10⁻³ + EFC2F6 × P × GWPC2F6 × 10⁻³；E总 = E燃烧 + E原材料 + E阳极效应 + E碳酸盐 + E发电设施 + E其他",
   },
 };

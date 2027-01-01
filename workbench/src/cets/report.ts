@@ -13,41 +13,153 @@ export interface CetsReportTable {
   note?: string;
 }
 
+/** 数据质量文字内容：用户未填写时生成与所选指南附录对应的通用方案条款，避免正式导出出现空白叙事。 */
+export function cetsQualityNarrative(data: CetsData) {
+  const guide = cetsGuide(data.industry);
+  const basis = guide ? `${guide.guidelineTitle}${guide.qualityAppendix}` : "适用的行业核算与报告指南";
+  return {
+    dqPlan: (data.quality.dqPlan || "").trim() || `本单位按照${basis}建立并执行数据质量控制方案，覆盖数据确定方式、计量器具配备与检定/校准、检测频次、缺失数据处理、数据内部质量控制和质量保证、采样制样（如适用）、原始凭证和台账记录管理以及月度信息化存证等要求。关键参数按指南规定开展月度信息化存证；当核算边界、生产工艺、燃料品种、计量器具或数据来源发生重大变化时，及时修订本方案并保留修订记录。`,
+    meterNote: (data.quality.meterNote || "").trim() || "计量器具按指南和相应计量标准配备，依法经检定合格或校准并在有效期内使用；燃料消耗量、产量等优先采用计量器具实测值或结算凭证数据；燃料发热量、元素碳含量等按指南规定频次检测，保留检测报告编号、检测日期和能力资质等溯源信息；不具备检测条件时按指南采用缺省值并说明原因。",
+    evidenceNote: (data.quality.evidenceNote || "").trim() || "原始记录、购销存台账、计量记录、结算凭证、检测报告、数据审核记录和月度存证记录按指南要求归档保存，确保数据可追溯、可复核。",
+  };
+}
+
 const dash = (value: string | undefined | null) => (value && value.trim() ? value.trim() : "—");
 const yn = (value?: boolean) => (value ? "是" : "否");
 const pendingCell = "【待填写】";
+const MONTH_LABELS = ["1月", "2月", "3月", "4月", "5月", "6月", "7月", "8月", "9月", "10月", "11月", "12月"];
+const monthlyColumns = (prefix: string[]) => [...prefix, "单位", ...MONTH_LABELS, "全年", "获取方式", "数据来源", "支撑材料"];
+const monthlyRow = (prefix: string[], unit: string) => [...prefix, unit, ...MONTH_LABELS.map(() => "—"), "—", "—", "—", "—"];
+const otherInfoTables = (prefix: "C.7" | "E.8" | "C.14"): CetsReportTable[] => [
+  {
+    id: prefix,
+    title: `附表 ${prefix} 其他信息（计量器具检定/校准信息）`,
+    columns: ["序号", "设备名称", "设备型号", "安装位置", "检定/校准方式", "检定/校准日期"],
+    rows: [["1", "—", "—", "—", "自校/外检", "—"]],
+    note: "按实际计量器具逐项填写；可从“数据质量”步骤的计量器具说明中整理。",
+  },
+  {
+    id: `${prefix}-2`,
+    title: `附表 ${prefix} 其他信息（续：人员培训信息）`,
+    columns: ["序号", "培训内容", "培训方式", "参加人员姓名", "参加人员职务", "培训日期"],
+    rows: [["1", "—", "线下/线上", "—", "—", "—"]],
+    note: "填写报告年度内与温室气体排放核算、报告相关的培训信息。",
+  },
+];
+const cemsColumns = (first: string[]) => [...first, "报告月份", "厂家名称", "设备型号", "日期", "二氧化碳体积浓度(%)", "标准状态下干基二氧化碳质量浓度(g/m³)", "标准状态下干烟气平均流速(m/s)", "标准状态下干烟气体积流量(10⁴Nm³/d)", "二氧化碳排放量(t/d)", "干基含氧量(%)", "烟气温度(℃)", "烟气湿度(%)", "固定源直接相关的生产设施负荷(%)"];
 
 /** 基本信息行（附表 C.1 / E.1） */
 export function cetsProfileRows(project: CarbonProject, data: CetsData): Array<[string, string]> {
   const guide = cetsGuide(data.industry);
   const p = data.profile;
-  const rows: Array<[string, string]> = [
-    ["单位名称", dash(project.info.client || project.info.name)],
-    ["统一社会信用代码", dash(p.creditCode)],
-    ["单位地址", dash(p.address || project.info.location)],
-    ["行业分类代码及名称", dash(p.industryCode || (guide ? `${guide.code} ${guide.label}` : ""))],
-    ["法定代表人", dash(p.legalRep)],
-    ["联系人及联系电话", [p.contact, p.phone].filter((v) => v && v.trim()).join(" / ") || "—"],
-    ["主要产品及产能", dash(p.mainProduct)],
-    ["报告年度", `${project.info.year || "—"} 年`],
-    ["是否首次纳入全国碳市场", dash(p.firstYear)],
-    ["核算边界说明", dash(data.boundaryNote || project.info.boundary)],
-  ];
+  const isPower = data.industry === "power";
+  const isCement = data.industry === "cement";
+  const isAluminum = data.industry === "aluminum";
+  const rows: Array<[string, string]> = [];
+  const add = (label: string, value?: string) => rows.push([label, dash(value)]);
+
+  add(isPower ? "重点排放单位名称" : "企业名称", project.info.client || project.info.name);
+  add("统一社会信用代码", p.creditCode);
+  add(isPower ? "单位性质（营业执照）" : "企业类型", p.enterpriseType);
+  add("企业住所", p.registeredAddress);
+  add("法定代表人", p.legalRep);
+  add("注册资本（万元人民币）", p.registeredCapital);
+  add(isPower ? "注册日期" : "成立日期", p.establishmentDate);
+  add(isPower ? "生产经营场所地址（省、市、县详细地址）" : "生产经营场所地址", p.address || project.info.location);
+  add("排污许可证编号", p.permitNo);
+  if (isCement) {
+    add("生产许可证编号", p.productionPermitNo);
+    add("生产许可证产品名称", p.productionPermitProduct);
+    add("所属集团名称", p.groupName);
+  }
+  if (isPower) {
+    add("生产经营场所经纬度", [p.longitude, p.latitude].filter((value) => value && value.trim()).join("，"));
+    add("生产经营场所经纬度对应的海拔高度（m）", p.altitude);
+    add("行业分类", guide?.label);
+  } else {
+    add("企业主营业务所属行业", p.businessIndustry || ({
+      steel: "钢铁", cement: "建材", aluminum: "有色", other: "",
+    } as Record<string, string>)[data.industry]);
+    add("企业层级行业分类及代码", p.industryCode);
+    add("企业层级行业子类", p.subIndustry);
+    add("企业层级主营产品统计代码", p.productCode);
+    add("纳入全国碳排放权交易市场的行业分类及代码", guide?.code);
+  }
+  add("纳入全国碳排放权交易市场的行业子类", p.cetsSubClass || (isPower ? guide?.code : guide?.facility));
+  if (!isPower) add("纳入全国碳排放权交易市场的主营产品统计代码", p.cetsProductCode);
+  add("报送主管部门", p.supervisingAuthority);
+  add("报告联系人", p.contact);
+  add("联系电话", p.phone);
+  add("电子邮箱", p.email);
+  add("生产经营变化情况", p.productionChanges);
+  add(isPower ? "本年度编制温室气体排放报告的技术服务机构名称" : "企业委托编制本年度温室气体排放报告的技术服务机构名称", p.technicalServiceAgency);
+  add(isPower ? "本年度编制温室气体排放报告的技术服务机构统一社会信用代码" : "企业委托编制本年度温室气体排放报告的技术服务机构统一社会信用代码", p.technicalServiceAgencyCode);
+  if (isPower) {
+    add("本年度提供煤质分析报告的检验检测机构／实验室名称", p.coalTestingAgency);
+    add("本年度提供煤质分析报告的检验检测机构／实验室统一社会信用代码", p.coalTestingAgencyCode);
+  } else {
+    add("企业委托提供检验检测和计量器具维护校准服务的技术服务机构名称", p.testingServiceAgency);
+    add("企业委托提供检验检测和计量器具维护校准服务的技术服务机构统一社会信用代码", p.testingServiceAgencyCode);
+  }
+  if (isCement || isAluminum) {
+    const facility = isCement ? data.cement : data.aluminum;
+    add("工业总产值（万元）", p.industrialOutput);
+    add("纳入全国碳排放权交易市场的发电设施经核算的二氧化碳排放量（tCO₂）", fmt(facility.powerFacilityEmission, 2));
+    add("未纳入全国碳排放权交易市场的发电设施二氧化碳排放量（tCO₂）", p.nonCetsPowerFacilityEmission);
+    add("其他非本行业产品生产设施温室气体排放量（tCO₂e）", fmt(facility.otherFacilityEmission, 2));
+  }
+  if (data.industry === "steel") {
+    add("纳入发电行业全国碳排放权交易市场的发电设施经核算的二氧化碳排放量（tCO₂）", p.cetsPowerFacilityEmission);
+  }
   if (p.remark && p.remark.trim()) rows.push(["其他说明", p.remark.trim()]);
   return rows;
 }
 
-export function cetsProfileFieldDefs() {
+export function cetsProfileFieldDefs(): Array<{ key: string; label: string; wide?: boolean }> {
   return [
     { key: "creditCode", label: "统一社会信用代码" },
-    { key: "address", label: "单位地址" },
-    { key: "industryCode", label: "行业分类代码及名称" },
+    { key: "enterpriseType", label: "企业类型（营业执照）" },
+    { key: "registeredAddress", label: "企业住所", wide: true },
     { key: "legalRep", label: "法定代表人" },
+    { key: "registeredCapital", label: "注册资本（万元人民币）" },
+    { key: "establishmentDate", label: "成立日期" },
+    { key: "address", label: "生产经营场所地址", wide: true },
+    { key: "permitNo", label: "排污许可证编号", wide: true },
+    { key: "productionPermitNo", label: "生产许可证编号（水泥等）" },
+    { key: "productionPermitProduct", label: "生产许可证产品名称（水泥等）" },
+    { key: "groupName", label: "所属集团名称" },
+    { key: "industryCode", label: "企业层级行业分类及代码" },
+    { key: "subIndustry", label: "企业层级行业子类" },
+    { key: "productCode", label: "企业层级主营产品统计代码" },
+    { key: "cetsSubClass", label: "纳入全国碳市场的行业子类" },
+    { key: "cetsProductCode", label: "纳入全国碳市场的主营产品统计代码" },
+    { key: "supervisingAuthority", label: "报送主管部门" },
     { key: "contact", label: "联系人" },
     { key: "phone", label: "联系电话" },
+    { key: "email", label: "电子邮箱" },
+    { key: "technicalServiceAgency", label: "编制报告的技术服务机构名称", wide: true },
+    { key: "technicalServiceAgencyCode", label: "编制报告的技术服务机构统一社会信用代码" },
+    { key: "testingServiceAgency", label: "检验检测和计量器具维护校准服务机构名称", wide: true },
+    { key: "testingServiceAgencyCode", label: "检验检测和计量器具维护校准服务机构统一社会信用代码" },
+    { key: "coalTestingAgency", label: "煤质分析检验检测机构／实验室名称（发电）", wide: true },
+    { key: "coalTestingAgencyCode", label: "煤质分析检验检测机构／实验室统一社会信用代码（发电）" },
+    { key: "postalCode", label: "生产经营场所邮政编码" },
+    { key: "carbonReductionName", label: "碳市场减排成效：节能降碳技术措施名称", wide: true },
+    { key: "carbonReductionInvestment", label: "碳市场减排成效：一次性投资（万元）" },
+    { key: "carbonReductionOpex", label: "碳市场减排成效：运维成本（万元/年）" },
+    { key: "carbonReductionTarget", label: "碳市场减排成效：实施对象（锅炉、汽轮机、发电机、辅机系统等）" },
+    { key: "carbonReductionEnergy", label: "碳市场减排成效：改造增加能耗（吨标煤/年）" },
+    { key: "carbonReductionReduction", label: "碳市场减排成效：年度温室气体减排量（万吨CO₂）" },
+    { key: "productionChanges", label: "生产经营变化情况", wide: true },
+    { key: "industrialOutput", label: "工业总产值（万元）" },
+    { key: "latitude", label: "生产经营场所纬度" },
+    { key: "longitude", label: "生产经营场所经度" },
+    { key: "altitude", label: "生产经营场所海拔高度（m）" },
     { key: "mainProduct", label: "主要产品及产能" },
     { key: "firstYear", label: "是否首次纳入（是 / 否）" },
-    { key: "remark", label: "其他说明" },
+    { key: "remark", label: "其他说明", wide: true },
+    { key: "nonCetsPowerFacilityEmission", label: "未纳入全国碳市场的发电设施排放量（tCO₂，钢铁 / 水泥 / 铝冶炼）" },
+    { key: "cetsPowerFacilityEmission", label: "纳入全国碳市场的发电设施排放量（tCO₂，钢铁）" },
   ];
 }
 
@@ -80,8 +192,8 @@ export function cetsReportTables(project: CarbonProject, data: CetsData, calc: C
     tables.push({ id: "C.1", title: "附表 C.1 重点排放单位基本信息", columns: ["项目", "内容"], rows: profileRows });
     tables.push({
       id: "C.2", title: "附表 C.2 机组及生产设施信息",
-      columns: ["机组名称", "燃料类型", "燃料名称", "机组类别", "装机容量(MW)", "锅炉 / 燃气轮机", "数据来源"],
-      rows: data.power.units.map((u) => [dash(u.unitName), dash(u.fuelType), dash(u.fuelName), dash(u.unitClass), fmt(u.capacityMw, 2), dash(u.boiler), dash(u.source)]),
+      columns: ["机组名称", "燃料类型", "燃料名称", "机组类别", "装机容量(MW)", "锅炉 / 燃气轮机", "锅炉类型", "汽轮机排汽冷却方式", "数据来源"],
+      rows: data.power.units.map((u) => [dash(u.unitName), dash(u.fuelType), dash(u.fuelName), dash(u.unitClass), fmt(u.capacityMw, 2), dash(u.boiler), dash(u.boilerType), dash(u.coolingType), dash(u.source)]),
       note: "按机组逐台填写；自备电厂一并填列。",
     });
     tables.push({
@@ -182,6 +294,13 @@ export function cetsReportTables(project: CarbonProject, data: CetsData, calc: C
         ["掺烧发电设施排放量", fmt(sectionTotal("steel-blend"), 2), "tCO₂"],
       ],
     });
+    tables.push(...otherInfoTables("C.7"));
+    tables.push({
+      id: "C.8", title: "附表 C.8 烟气二氧化碳排放自动监测日平均值月报表",
+      columns: cemsColumns(["排放源所属工序", "排放源名称", "排放源编号"]),
+      rows: [],
+      note: "仅适用于按指南要求采用烟气二氧化碳排放自动监测的排放源；未采用自动监测的，可不填报本表。",
+    });
   }
 
   if (data.industry === "cement") {
@@ -229,6 +348,19 @@ export function cetsReportTables(project: CarbonProject, data: CetsData, calc: C
         ["吨熟料碳排放量", c.lines.reduce((sum, l) => sum + l.clinkerOutput, 0) > 0 ? fmt((fuelTotal + processTotal) / c.lines.reduce((sum, l) => sum + l.clinkerOutput, 0), 4) : "—", "tCO₂/t"],
       ],
     });
+    const clinkerAuxRows = c.lines.flatMap((line) => [
+      monthlyRow([dash(line.name), "总消耗电量"], "MW·h"),
+      monthlyRow([dash(line.name), "余热电站发电量"], "MW·h"),
+      monthlyRow([dash(line.name), "总消耗热量"], "GJ"),
+      monthlyRow([dash(line.name), "入磨煤消耗量"], "t"),
+      monthlyRow([dash(line.name), "替代燃料消耗量"], "t 或 10⁴Nm³"),
+    ]);
+    tables.push({
+      id: "E.6", title: "附表 E.6 熟料生产辅助参数报告表",
+      columns: monthlyColumns(["生产线名称", "信息项"]),
+      rows: clinkerAuxRows,
+      note: "电量保留到小数点后三位，热量保留到小数点后两位，煤和替代燃料消耗量保留到小数点后两位；替代燃料多于一种时应分别填报。",
+    });
     tables.push({
       id: "E.7", title: "附表 E.7 企业层级生产数据、排放量汇总及辅助参数报告表",
       columns: ["项目", "数值", "单位"],
@@ -238,6 +370,13 @@ export function cetsReportTables(project: CarbonProject, data: CetsData, calc: C
         ["其他设施排放量", fmt(c.otherFacilityEmission, 2), "tCO₂"],
         ["企业层级排放总量 E总", fmt(calc.total, 2), "tCO₂"],
       ],
+    });
+    tables.push(...otherInfoTables("E.8"));
+    tables.push({
+      id: "E.9", title: "附表 E.9 烟气二氧化碳排放自动监测日平均值月报表",
+      columns: cemsColumns(["排放源名称（生产线 j）", "排放源编号"]),
+      rows: [],
+      note: "仅适用于按指南要求采用烟气二氧化碳排放自动监测的排放源；未采用自动监测的，可不填报本表。",
     });
   }
 
@@ -283,6 +422,15 @@ export function cetsReportTables(project: CarbonProject, data: CetsData, calc: C
       ],
     });
     tables.push({
+      id: "C.6", title: "附表 C.6 企业层级生产设施信息表",
+      columns: ["产品名称", "产能（t/年）", "产量（t）", "支撑材料", "备注"],
+      rows: [
+        ["氧化铝", "—", "—", "—", "—"],
+        ["铝液", "—", fmt(liquid, 2), "—", "电解工序铝液产量合计"],
+        ["阳极", "—", fmt(a.cells.reduce((sum, c) => sum + c.anodeConsumption, 0), 2), "—", "电解工序阳极消耗量合计"],
+      ],
+    });
+    tables.push({
       id: "C.7", title: "附表 C.7 企业层级化石燃料燃烧排放表",
       columns: ["燃料品种", "消耗量", "单位", "低位发热量", "单位热值含碳量", "元素碳含量", "碳氧化率(%)", "排放量(tCO₂)"],
       rows: a.fuels.filter((r) => r.amount > 0).map((r) => [
@@ -316,6 +464,33 @@ export function cetsReportTables(project: CarbonProject, data: CetsData, calc: C
         ["企业层级排放总量 E总", fmt(calc.total, 2)],
       ],
     });
+    tables.push({
+      id: "C.11", title: "附表 C.11 辅助参数报告项1：铝电解工序交流电耗",
+      columns: monthlyColumns(["铝电解工序", "信息项"]),
+      rows: a.cells.map((cell) => monthlyRow([dash(cell.name), "铝电解工序交流电耗"], "MW·h")),
+      note: "提供每月电量统计原始记录；电量单位为 MW·h，保留到小数点后三位。",
+    });
+    tables.push({
+      id: "C.12", title: "附表 C.12 辅助参数报告项2：企业层级净购入使用电量",
+      columns: monthlyColumns(["信息项"]),
+      rows: [
+        monthlyRow(["企业层级净购入使用电量"], "MW·h"),
+        monthlyRow(["购入电量"], "MW·h"),
+        monthlyRow(["转供输出电量"], "MW·h"),
+      ],
+      note: "净购入使用电量 = 购入电量 − 转供输出电量。",
+    });
+    tables.push({
+      id: "C.13", title: "附表 C.13 辅助参数报告项3：企业层级净购入使用热量",
+      columns: monthlyColumns(["信息项"]),
+      rows: [
+        monthlyRow(["企业层级净购入使用热量"], "GJ"),
+        monthlyRow(["购入热量"], "GJ"),
+        monthlyRow(["外供热量"], "GJ"),
+      ],
+      note: "净购入使用热量 = 购入热量 − 外供热量。",
+    });
+    tables.push(...otherInfoTables("C.14"));
   }
 
   return tables;

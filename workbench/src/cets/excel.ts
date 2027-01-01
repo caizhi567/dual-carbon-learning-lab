@@ -5,12 +5,18 @@ import { download, safeName } from "@/src/reports/data-exchange";
 import type { CarbonProject } from "@/src/types/project";
 import { calculateCets } from "./calc";
 import { cetsGuide } from "./factors";
-import { cetsProfileRows, cetsReportTables } from "./report";
+import { cetsProfileRows, cetsQualityNarrative, cetsReportTables } from "./report";
 
 /** 导出全国碳市场组织碳排放核算工作簿：纳入判定 + 基本信息 + 官方附表 + 计算过程 */
 export function exportCetsWorkbook(project: CarbonProject) {
   const workbook = buildCetsWorkbook(project);
-  return workbook;
+  const guide = project.cets ? cetsGuide(project.cets.industry) : null;
+  const bytes = XLSX.write(workbook, { type: "array", bookType: "xlsx", compression: true });
+  download(
+    new Blob([bytes], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }),
+    `${safeName(project.info.name)}-${guide ? guide.facility : "全国碳市场"}-核算工作簿.xlsx`,
+  );
+  return bytes;
 }
 
 export function buildCetsWorkbook(project: CarbonProject) {
@@ -49,7 +55,7 @@ export function buildCetsWorkbook(project: CarbonProject) {
       if (item.note) rows.push([`注：${item.note}`]);
       const sheet = XLSX.utils.aoa_to_sheet(rows);
       sheet["!cols"] = item.columns.map((col, colIndex) => ({ wch: colIndex === 1 && item.columns.length > 4 ? 22 : 18 }));
-      const name = `${item.id.replace(".", "_")}_${item.title.replace(/^附表\s*[A-Z]\.\d+\s*/, "").slice(0, 12) || `表${index + 1}`}`.slice(0, 31);
+      const name = `${item.id.replace(".", "_")}_${item.title.replace(/^附表\s*[A-Z]\.\d+\s*/, "").replace(/[\\/?*[\]:]/g, " ").replace(/\s+/g, " ").slice(0, 12).trim() || `表${index + 1}`}`.slice(0, 31);
       XLSX.utils.book_append_sheet(workbook, sheet, name);
     });
 
@@ -60,9 +66,10 @@ export function buildCetsWorkbook(project: CarbonProject) {
     auditSheet["!cols"] = [{ wch: 26 }, { wch: 80 }, { wch: 16 }, { wch: 10 }];
     XLSX.utils.book_append_sheet(workbook, auditSheet, "计算过程");
 
+    const qualityText = cetsQualityNarrative(data);
     const quality = XLSX.utils.aoa_to_sheet([
       ["数据质量控制"], ["项目", "内容"],
-      ["数据质量控制方案", data.quality.dqPlan], ["计量与检测说明", data.quality.meterNote], ["证据与台账说明", data.quality.evidenceNote],
+      ["数据质量控制方案", qualityText.dqPlan], ["计量与检测说明", qualityText.meterNote], ["证据与台账说明", qualityText.evidenceNote],
       ["内部复核人", data.quality.reviewer], ["复核日期", data.quality.reviewDate],
     ]);
     quality["!cols"] = [{ wch: 22 }, { wch: 90 }];
