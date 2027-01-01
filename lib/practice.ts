@@ -59,7 +59,7 @@ export const moduleDescriptions: Record<ProjectKind, string> = {
   ccer: "管理地块资料、方法学与 PDD 进度，进行有边界的 40 年情景测算。",
   park: "比较基线与绿电、光伏、节能改造方案的排放和经济结果。",
   assets: "记录配额、CCER 和交易，试算履约缺口及资产价值。",
-  cbam: "按产品记录直接与间接排放，进行成本情景分析。",
+  cbam: "区分简单/复杂货物，记录直接、间接与前驱体隐含排放，测算单位隐含排放、CBAM 证书数与成本情景。",
   esg: "收集环境指标与证据，形成内部披露草稿。",
   epd: "汇集产品生命周期数据和证明材料，形成 EPD 准备清单。",
 };
@@ -81,7 +81,8 @@ export function newProject(kind: ProjectKind): PracticeProject {
     year: String(new Date().getFullYear()), boundary: "", standard: "", standardVersion: "",
     rows: [newRow(kind === "product" || kind === "epd" ? "原材料" : kind === "cbam" ? "直接排放" : kind === "energy" ? "电力" : "范围一")],
     plots: [],
-    fields: {}, createdAt: now, updatedAt: now, history: [],
+    fields: kind === "cbam" ? { goodsType: "简单货物", freeAllocation: "0", originCarbonPrice: "0", originPaidEmission: "0" } : {},
+    createdAt: now, updatedAt: now, history: [],
   };
 }
 
@@ -192,6 +193,119 @@ export function calculatePark(fields: Record<string, string>) {
   } catch (error) {
     return { baseline: null, scenario: null, reduction: null, annualSaving: null, investment: null, error: (error as Error).message };
   }
+}
+
+export type CbamResult = {
+  goodsType: string;
+  sector: string;
+  direct: number | null;
+  indirect: number | null;
+  precursor: number | null;
+  attrEm: number | null;
+  activityLevel: number | null;
+  importQty: number | null;
+  see: number | null;
+  totalEmbedded: number | null;
+  freeAllocation: number | null;
+  freeAllocationTotal: number | null;
+  certificatesBeforeCredit: number | null;
+  originCarbonPrice: number | null;
+  euPrice: number | null;
+  originCoveredEmission: number | null;
+  originCredit: number | null;
+  certificates: number | null;
+  cost: number | null;
+  fallbackCost: number | null;
+  warnings: string[];
+  seeFormula: string;
+  certificateFormula: string;
+  error: string | null;
+};
+
+function optionalNumber(value: string | undefined, label: string): number | null {
+  if (value === undefined || value.trim() === "") return null;
+  return numberOrError(value, label);
+}
+
+/**
+ * CBAM 课程口径辅助测算：
+ * 简单货物 SEE_g = AttrEm_g / AL_g；复杂货物 SEE_g = (AttrEm_g + EE_inpMat) / AL_g。
+ * AttrEm_g = 直接排放 + 生产耗电间接排放；EE_inpMat = CBAM 前驱体隐含排放。
+ * 应清缴证书数 = 进口数量 ×（SEE_g − 欧盟同类商品免费排放额度）− 原产国碳价折算的证书数（不小于 0）。
+ * 该结果为内部学习与情景测算，不构成欧盟官方申报、核查或证书结论。
+ */
+export function calculateCbam(fields: Record<string, string>, results: RowResult[]): CbamResult {
+  const empty: CbamResult = {
+    goodsType: fields.goodsType?.trim() || "简单货物", sector: fields.sector?.trim() || "未选择",
+    direct: null, indirect: null, precursor: null, attrEm: null, activityLevel: null, importQty: null,
+    see: null, totalEmbedded: null, freeAllocation: null, freeAllocationTotal: null,
+    certificatesBeforeCredit: null, originCarbonPrice: null, originCoveredEmission: null,
+    euPrice: null, originCredit: null, certificates: null, cost: null, fallbackCost: null,
+    warnings: [], seeFormula: "", certificateFormula: "", error: null,
+  };
+  try {
+    const groupSum = (group: string) => {
+      const relevant = results.filter((item) => item.row.name.trim() && item.row.group === group);
+      if (!relevant.length) return 0;
+      if (relevant.some((item) => item.error || item.value === null)) throw new Error(`${group}存在未填完整或未通过校验的数据行`);
+      return relevant.reduce((sum, item) => sum + (item.value ?? 0), 0);
+    };
+    const direct = groupSum("直接排放");
+    const indirect = groupSum("间接排放");
+    const precursor = groupSum("前驱体隐含排放");
+    const attrEm = direct + indirect;
+    const goodsType = fields.goodsType?.trim() || (precursor > 0 ? "复杂货物" : "简单货物");
+    const activityLevel = optionalNumber(fields.activityLevel, "报告期产量/活动水平");
+    if (activityLevel !== null && activityLevel <= 0) throw new Error("报告期产量/活动水平必须大于 0");
+    const importQty = optionalNumber(fields.importQty, "商品进口数量");
+    const freeAllocation = optionalNumber(fields.freeAllocation, "欧盟同类商品免费排放额度") ?? 0;
+    const originCarbonPrice = optionalNumber(fields.originCarbonPrice, "原产国碳价") ?? 0;
+    const originCoveredEmission = optionalNumber(fields.originPaidEmission, "原产国碳价覆盖排放量") ?? 0;
+    const euPrice = optionalNumber(fields.carbonPrice, "欧盟 ETS 情景碳价");
+    if (euPrice !== null && euPrice <= 0) throw new Error("欧盟 ETS 情景碳价必须大于 0");
+    const warnings: string[] = [];
+    if (goodsType === "简单货物" && precursor > 0) warnings.push("简单货物通常不含 CBAM 前驱体，当前已录入前驱体隐含排放，请确认商品类型或移除前驱体行。");
+    if (goodsType === "复杂货物" && precursor === 0) warnings.push("复杂货物应识别并录入 CBAM 前驱体隐含排放，当前前驱体为 0，请确认是否遗漏。");
+    const see = activityLevel !== null && activityLevel > 0 ? (attrEm + precursor) / activityLevel : null;
+    const seeFormula = see === null
+      ? "填报告期产量/活动水平后计算 SEE"
+      : `${goodsType === "复杂货物" ? `(${fmtNumber(attrEm)} + ${fmtNumber(precursor)})` : fmtNumber(attrEm)} ÷ ${fmtNumber(activityLevel)} = ${fmtNumber(see, 4)} tCO₂e/单位`;
+    const totalEmbedded = see !== null && importQty !== null ? see * importQty : null;
+    const freeAllocationTotal = importQty !== null ? importQty * freeAllocation : null;
+    const certificatesBeforeCredit = see !== null && importQty !== null ? Math.max(0, importQty * (see - freeAllocation)) : null;
+    let originCredit: number | null = 0;
+    let effectiveOriginCredit: number | null = 0;
+    if (originCoveredEmission > 0) {
+      if (euPrice === null) {
+        originCredit = null;
+        effectiveOriginCredit = null;
+        warnings.push("填写欧盟 ETS 情景碳价后，才能将原产国碳价折算为减少清缴的 CBAM 证书数量。");
+      } else {
+        originCredit = originCoveredEmission * originCarbonPrice / euPrice;
+        effectiveOriginCredit = certificatesBeforeCredit !== null ? Math.min(originCredit, certificatesBeforeCredit) : originCredit;
+        if (certificatesBeforeCredit !== null && originCredit > certificatesBeforeCredit) warnings.push("原产国碳价折算的抵扣证书数超过应清缴需求，最终按不超过应清缴证书数处理。");
+      }
+    }
+    if (originCoveredEmission > 0 && totalEmbedded !== null && originCoveredEmission > totalEmbedded + 1e-9) warnings.push("原产国碳价覆盖的排放量超过进口商品隐含排放总量，请复核。");
+    const certificates = certificatesBeforeCredit !== null && effectiveOriginCredit !== null ? Math.max(0, certificatesBeforeCredit - effectiveOriginCredit) : null;
+    const certificateFormula = certificates === null
+      ? "填写报告期产量（AL）、进口数量和欧盟碳价后计算证书数"
+      : `进口数量 ${fmtNumber(importQty ?? 0)} ×（SEE ${fmtNumber(see ?? 0, 4)} − 免费额度 ${fmtNumber(freeAllocation, 4)}）− 原产国碳价抵扣 ${fmtNumber(effectiveOriginCredit ?? 0)} = ${fmtNumber(certificates)} 张`;
+    const cost = certificates !== null && euPrice !== null ? certificates * euPrice : null;
+    const fallbackCost = euPrice !== null ? (attrEm + precursor) * euPrice : null;
+    return {
+      goodsType, sector: fields.sector?.trim() || "未选择", direct, indirect, precursor, attrEm, activityLevel, importQty,
+      see, totalEmbedded, freeAllocation, freeAllocationTotal, certificatesBeforeCredit,
+      originCarbonPrice, euPrice, originCoveredEmission, originCredit: effectiveOriginCredit, certificates, cost, fallbackCost,
+      warnings, seeFormula, certificateFormula, error: null,
+    };
+  } catch (error) {
+    return { ...empty, warnings: [], error: (error as Error).message };
+  }
+}
+
+function fmtNumber(value: number, digits = 2) {
+  return new Intl.NumberFormat("zh-CN", { maximumFractionDigits: digits, minimumFractionDigits: digits }).format(value);
 }
 
 export function calculateAssets(fields: Record<string, string>) {
