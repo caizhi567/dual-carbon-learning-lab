@@ -401,5 +401,28 @@
 .ghg-method-table ul { margin: 0; padding-left: 16px; }
 .ghg-method-table li { margin: 2px 0; color: #4d655d; line-height: 1.65; }
 .ghg-method-table li::marker { color: #6ea596; }
+
+/* 第 7 步：行业边界与排放源 */
+.ghg-industry-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.ghg-industry-tabs button { border: 1px solid #d8e6e0; border-radius: 999px; padding: 7px 12px; background: #fff; color: #36594f; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
+.ghg-industry-tabs button:hover { border-color: #8bb9ab; background: #f3faf7; }
+.ghg-industry-tabs button.active { border-color: #176b5b; background: #176b5b; color: #fff; }
+.ghg-industry-selected { display: flex; flex-wrap: wrap; align-items: center; gap: 9px; margin-top: 16px; }
+.ghg-industry-selected h3 { margin: 0; font-size: 15px; color: #173a31; }
+.ghg-two-single { grid-template-columns: 1fr; }
+.ghg-source-list, .ghg-excludes ul { display: grid; gap: 6px; margin: 8px 0 0; padding-left: 18px; color: #4d655d; font-size: 12px; line-height: 1.7; }
+.ghg-excludes { margin-top: 12px; padding: 10px 12px; border: 1px solid #f0dfc4; border-radius: 10px; background: #fff7ec; }
+.ghg-excludes strong { display: block; color: #7a551c; font-size: 12px; }
+.ghg-excludes ul { margin-top: 5px; color: #6d5a3a; }
+.ghg-section-title { margin: 22px 0 10px; font-size: 14px; color: #173a31; }
+.ghg-source-category-grid .ghg-scope p { min-height: 48px; }
+.ghg-source-table { min-width: 760px; font-size: 11px; }
+.ghg-source-table thead th:first-child { width: 130px; }
+.ghg-source-table thead th:nth-child(2) { width: 27%; }
+.ghg-source-table thead th:nth-child(3) { width: 20%; }
+.ghg-source-table tbody th { min-width: 110px; white-space: normal; font-size: 12px; }
+.ghg-source-table tbody td { font-size: 11px; line-height: 1.6; }
+.ghg-source-table td ul { margin: 0; }
+.ghg-empty { color: #9aaba5; }
 @media (max-width: 960px) { .ghg-scope-grid, .ghg-tier-grid { grid-template-columns: 1fr; } .ghg-two, .ghg-task-grid { grid-template-columns: 1fr; } }
 @media (max-width: 760px) { .ghg-flow { grid-template-columns: 1fr; } .ghg-rail { position: static; } .ghg-proc { grid-template-columns: 1fr; } .ghg-proc-side { grid-auto-flow: column; place-content: center; gap: 8px; } .ghg-proc-parallel { grid-template-columns: 1fr; } }

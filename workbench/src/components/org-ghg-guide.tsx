@@ -7,9 +7,13 @@ import {
   ghgDataNote,
   ghgDataTiers,
   ghgGuideSteps,
+  ghgIndustryBoundaries,
+  ghgIndustrySources,
   ghgMethods,
   ghgMethodsNote,
   ghgProcedureSource,
+  ghgSourceCategories,
+  ghgSourceNotes,
   ghgScopeNote,
   ghgScopeNoteMain,
   ghgScopes,
@@ -58,7 +62,7 @@ export function OrgGhgGuide({ onBack, onHome }: { onBack: () => void; onHome: ()
             <span>{String(index + 1).padStart(2, "0")}</span>
             <span><strong>{step.nav}</strong><small>{step.navHint}</small></span>
           </button>)}
-          <p className="ghg-rail-note">内容整理自《碳配额管理一本通》第 107–112 页「09 · 组织碳核算」。</p>
+          <p className="ghg-rail-note">内容整理自《碳配额管理一本通》第 94–97 页（3.2.2、3.2.3）与第 107–112 页「09 · 组织碳核算」。</p>
         </nav>
         <section className="ghg-main" aria-live="polite">
           <div className="ghg-step-head">
@@ -72,6 +76,7 @@ export function OrgGhgGuide({ onBack, onHome }: { onBack: () => void; onHome: ()
           {selected.id === "scope" && <ScopeSection />}
           {selected.id === "data" && <DataSection />}
           {selected.id === "methods" && <MethodsSection />}
+          {selected.id === "industry" && <IndustrySection />}
           <div className="ghg-step-foot">
             <button type="button" className="ghost-button small" disabled={selectedIndex === 0} onClick={() => go(ghgGuideSteps[selectedIndex - 1].id)}>上一步</button>
             <span>{selectedIndex + 1} / {ghgGuideSteps.length}</span>
@@ -79,7 +84,7 @@ export function OrgGhgGuide({ onBack, onHome }: { onBack: () => void; onHome: ()
           </div>
         </section>
       </div>
-      <p className="accounting-source-note">依据《碳配额管理一本通》第 107–112 页「09 · 组织碳核算」整理；具体行业的核算边界、排放源和数据要求以现行行业核算指南及补充数据表为准。</p>
+      <p className="accounting-source-note">依据《碳配额管理一本通》第 94–97 页（3.2.2 核算边界的确定、3.2.3 排放源的识别）与第 107–112 页「09 · 组织碳核算」整理；具体行业的核算边界、排放源和数据要求以现行行业核算指南及补充数据表为准。</p>
     </div>
   </main>;
 }
@@ -135,6 +140,49 @@ function BoundarySection() {
       {ghgBoundary.process.points.map((point) => <p key={point}>{point}</p>)}
     </article>
   </div>;
+}
+
+function IndustrySection() {
+  const [industryId, setIndustryId] = useState(ghgIndustryBoundaries[0].id);
+  const selected = ghgIndustryBoundaries.find((item) => item.id === industryId) ?? ghgIndustryBoundaries[0];
+  return <>
+    <div className="ghg-industry-tabs" role="tablist" aria-label="选择行业查看核算边界">
+      {ghgIndustryBoundaries.map((item) => <button key={item.id} type="button" role="tab" aria-selected={selected.id === item.id} className={selected.id === item.id ? "active" : ""} onClick={() => setIndustryId(item.id)}>{item.name}</button>)}
+    </div>
+    <div className="ghg-industry-selected"><span className="ghg-panel-tag alt">{selected.tag}</span><h3>{selected.name}</h3></div>
+    <div className={`ghg-two${selected.levels.length === 1 ? " ghg-two-single" : ""}`}>
+      {selected.levels.map((level) => <article className="ghg-panel" key={level.label}>
+        <span className="ghg-panel-tag">{level.label}</span>
+        <h3>{selected.name} · {level.label}</h3>
+        <ul className="ghg-source-list">{level.points.map((point) => <li key={point}>{point}</li>)}</ul>
+        {level.excludes?.length ? <div className="ghg-excludes"><strong>不纳入 / 注意</strong><ul>{level.excludes.map((item) => <li key={item}>{item}</li>)}</ul></div> : null}
+      </article>)}
+    </div>
+    <h3 className="ghg-section-title">排放源类别</h3>
+    <div className="ghg-scope-grid ghg-source-category-grid">
+      {ghgSourceCategories.map((item, index) => <article className="ghg-scope" key={item.name}>
+        <div className="ghg-scope-head"><span className="ghg-scope-badge">{String(index + 1).padStart(2, "0")}</span></div>
+        <strong>{item.name}</strong>
+        <p>{item.desc}</p>
+      </article>)}
+    </div>
+    <h3 className="ghg-section-title">各行业主要排放源明细（表 3-28）</h3>
+    <p className="ghg-note">表格列较多，可左右滑动查看完整内容。</p>
+    <div className="table-scroll">
+      <table className="ghg-method-table ghg-source-table">
+        <thead><tr><th>行业 / 层级</th><th>燃料燃烧排放源</th><th>能源作为原材料排放源</th><th>其他工业过程排放源</th></tr></thead>
+        <tbody>
+          {ghgIndustrySources.map((row) => <tr key={row.industry}>
+            <th scope="row">{row.industry}</th>
+            {[row.fuel, row.rawMaterial, row.process].map((items, column) => <td key={column}>
+              {items.length ? <ul>{items.map((item) => <li key={item}>{item}</li>)}</ul> : <span className="ghg-empty">—</span>}
+            </td>)}
+          </tr>)}
+        </tbody>
+      </table>
+    </div>
+    {ghgSourceNotes.map((note) => <p className="ghg-note" key={note}>{note}</p>)}
+  </>;
 }
 
 function ScopeSection() {
