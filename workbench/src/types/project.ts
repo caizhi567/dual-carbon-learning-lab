@@ -4,6 +4,17 @@ import type { CetsData } from "@/src/cets/types";
 export type ProjectKind = "emission" | "product" | "forestry" | "disclosure";
 export type ProjectStatus = "draft" | "calculating" | "review" | "complete";
 export type DataQuality = "high" | "medium" | "low";
+export type ProductUnitType = "functional" | "declared";
+export type ProductDataType = "primary" | "site-specific" | "secondary";
+export type ProductAllocationType =
+  | "not-specified"
+  | "none"
+  | "subdivision"
+  | "system-expansion"
+  | "physical"
+  | "economic"
+  | "closed-loop"
+  | "open-loop";
 
 export interface SourceMeta {
   source: string;
@@ -33,6 +44,8 @@ export interface ActivityRecord {
 export interface ProductActivity extends Omit<ActivityRecord, "scope"> {
   stageId: string;
   materialName?: string;
+  /** 数据类型：初级数据 / 现场数据 / 次级数据（旧项目缺省时按未标注处理） */
+  dataType?: ProductDataType;
 }
 
 export interface ProductStage {
@@ -50,7 +63,15 @@ export interface ProductModel {
   functionalUnit: string;
   stages: ProductStage[];
   /** 产品碳足迹补充信息（对应 ISO 14067 / 教材 3.4 节；旧项目缺省时按默认值处理） */
-  boundaryType?: "cradle-to-gate" | "cradle-to-grave";
+  boundaryType?: "cradle-to-gate" | "cradle-to-grave" | "cradle-to-cradle";
+  /** 核算目的、用途与功能/声明单位设置 */
+  purpose?: string;
+  purposeDetail?: string;
+  unitType?: ProductUnitType;
+  referenceFlow?: string;
+  geographicBoundary?: string;
+  specialConsiderations?: string;
+  allocationMethodType?: ProductAllocationType;
   reportStandard?: string;
   timeBoundary?: string;
   cutOffCriteria?: string;
@@ -62,6 +83,9 @@ export interface ProductModel {
   dataQualityNote?: string;
   /** 产品碳足迹不确定性说明（参数、场景与模型不确定性） */
   uncertaintyNote?: string;
+  sensitivityNote?: string;
+  limitations?: string;
+  recommendations?: string;
 }
 
 export interface ForestrySubcompartment {

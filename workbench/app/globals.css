@@ -871,12 +871,13 @@ button:disabled { cursor: not-allowed; opacity: .5; }
 .field select:focus { border-color: #4b8a7b; box-shadow: 0 0 0 3px #4b8a7b16; background: #fff; }
 .product-lca-banner { max-width: 1220px; margin: 0 auto 16px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 13px 16px; border: 1px solid #cfe2ee; border-radius: 12px; background: #f2f9fd; color: #2f5368; font-size: 12px; line-height: 1.65; }
 .product-lca-banner > div { display: grid; gap: 3px; min-width: 0; flex: 1 1 520px; }
+.product-lca-banner > .product-lca-actions { display: flex; flex: 0 0 auto; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
 .product-lca-banner strong { color: #1f4860; font-size: 12.5px; }
 .product-lca-banner .ghost-button { background: #fff; border-color: #bcd8e8; color: #1f5b7a; text-decoration: none; white-space: nowrap; }
 .product-lca-banner .ghost-button:hover { background: #e8f4fb; }
 .product-guide { border-top: 3px solid #2f6f9f; }
 .product-guide .eyebrow { color: #2f6f9f; margin-bottom: 6px; }
-.product-flow { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin: 4px 0 16px; }
+.product-flow { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; margin: 4px 0 16px; }
 .product-flow > div { display: grid; gap: 6px; padding: 11px 12px; border: 1px solid #dce8f2; border-radius: 10px; background: #f7fbfe; }
 .product-flow span { width: 22px; height: 22px; display: grid; place-content: center; border-radius: 50%; background: #2f6f9f; color: #fff; font-size: 10px; font-weight: 800; }
 .product-flow strong { color: #23495f; font-size: 12px; }
@@ -884,6 +885,8 @@ button:disabled { cursor: not-allowed; opacity: .5; }
 .product-guide-actions a { text-decoration: none; }
 .product-guide-note { margin: 12px 0 0; color: #7b8e88; font-size: 11px; line-height: 1.75; }
 .product-guide-msg { margin: 10px 0 0; padding: 8px 11px; border: 1px solid #d5e9dd; border-radius: 8px; background: #edf6f1; color: #345b4e; font-size: 11px; line-height: 1.6; }
+.product-guide-start-body { display: grid; gap: 12px; max-width: 760px; }
+.product-workflow-guide .table-scroll { margin: 10px 0 18px; }
 .product-boundary-grid { grid-template-columns: 1.35fr 0.65fr; }
 .product-boundary-grid .content-card { width: 100%; }
 .product-tips { display: grid; gap: 11px; }

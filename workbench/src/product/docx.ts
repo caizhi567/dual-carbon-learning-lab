@@ -24,7 +24,7 @@ const h3 = (text: string) => new Paragraph({ text, heading: HeadingLevel.HEADING
 const body = (text: string) => new Paragraph({ text, spacing: { after: 160 }, alignment: AlignmentType.JUSTIFIED });
 const bullet = (text: string) => new Paragraph({ text, bullet: { level: 0 }, spacing: { after: 100 } });
 
-function table(columns: string[], rows: string[][]) {
+function table(columns: string[], rows: Array<Array<string | number>>) {
   const size = columns.length > 7 ? 15 : columns.length > 5 ? 16 : 18;
   return new Table({
     width: { size: 100, type: WidthType.PERCENTAGE },
@@ -60,11 +60,11 @@ export async function buildProductDocxBlob(project: CarbonProject, mode: "draft"
   blocks.push(
     new Paragraph({ text: project.report.title || "产品碳足迹核算报告", heading: HeadingLevel.TITLE, alignment: AlignmentType.CENTER, spacing: { before: 2100, after: 360 } }),
     new Paragraph({ alignment: AlignmentType.CENTER, spacing: { after: 180 }, children: [new TextRun({ text: show(product.name || project.info.name), size: 32, bold: true, color: "174F46" })] }),
-    new Paragraph({ alignment: AlignmentType.CENTER, spacing: { after: 900 }, children: [new TextRun({ text: `功能单位：${show(product.functionalUnit)} · 边界：${profile.boundaryType === "cradle-to-grave" ? "摇篮到坟墓" : "摇篮到大门"}`, size: 22, color: "557166" })] }),
+    new Paragraph({ alignment: AlignmentType.CENTER, spacing: { after: 900 }, children: [new TextRun({ text: `${data.unitLabel}：${show(product.functionalUnit)} · 边界：${boundaryName}`, size: 22, color: "557166" })] }),
     table(["报告信息", "内容"], [
       ["项目名称", show(project.info.name)],
       ["产品名称", show(product.name)],
-      ["功能单位", show(product.functionalUnit)],
+      [data.unitLabel, show(product.functionalUnit)],
       ["委托单位", show(project.report.client || project.info.client)],
       ["编制单位 / 人", show(project.report.compiler)],
       ["报告日期", show(project.report.date)],
@@ -90,7 +90,9 @@ export async function buildProductDocxBlob(project: CarbonProject, mode: "draft"
     table(["核心指标", "结果"], [
       ["生命周期总排放", `${num(data.total)} tCO2e`],
       ["单位产品碳足迹", data.perUnitKg === null ? "待补充产量" : `${num(data.perUnitKg, 3)} kgCO2e/${data.outputUnit}`],
-      ["功能单位", show(product.functionalUnit)],
+      ["核算目的", show(data.purposeText)],
+      [data.unitLabel, show(product.functionalUnit)],
+      ["基准流", show(data.referenceFlow)],
       ["产量", `${num(data.output, 0)} ${data.outputUnit}`],
       ["主要贡献阶段", topStage && topStage.value > 0 ? `${topStage.name}（${num(topStage.value)} tCO2e，占 ${pct(topStage.share)}）` : "待录入有效数据"],
     ]),
@@ -101,12 +103,14 @@ export async function buildProductDocxBlob(project: CarbonProject, mode: "draft"
   blocks.push(
     h1("1 核算目标与范围"),
     h2("1.1 核算目标与用途"),
-    body(`本报告依据${profile.reportStandard}及《碳资产管理》第 3 章 3.4 节的方法流程，对${show(product.name)}在核算期内的生命周期温室气体排放进行量化，形成产品碳足迹核算结果，供企业内部管理、供应链沟通和后续核查准备使用。`),
+    body(`本报告依据${profile.reportStandard}及课程产品碳足迹核算流程，对${show(product.name)}在核算期内的生命周期温室气体排放进行量化。核算目的为：${data.purposeText.replace(/[。；;]+$/, "")}。`),
     body("本报告未开展第三方独立核查，不构成认证、审定或对外符合性声明。正式对外使用前，应由项目负责人对数据、因子、边界和结论进行复核。"),
-    h2("1.2 产品与功能单位"),
+    h2("1.2 产品、功能单位或声明单位与基准流"),
     table(["项目", "内容"], [
       ["产品名称", show(product.name)],
-      ["功能单位", show(product.functionalUnit)],
+      ["基准单位类型", data.unitLabel],
+      [data.unitLabel, show(product.functionalUnit)],
+      ["基准流", show(data.referenceFlow)],
       ["产量", `${num(data.output, 0)} ${data.outputUnit}`],
       ["核算年度", show(project.info.year)],
       ["委托单位", show(project.info.client)],
@@ -118,10 +122,12 @@ export async function buildProductDocxBlob(project: CarbonProject, mode: "draft"
     table(["边界要素", "说明"], [
       ["边界类型", boundaryName],
       ["时间边界", show(profile.timeBoundary)],
-      ["地理边界", show(project.info.location)],
+      ["地理边界", show(data.geographicBoundary)],
       ["取舍原则", show(profile.cutOffCriteria)],
       ["排除项", profile.exclusions || "未填写（如无排除项请说明）"],
+      ["分配情形", data.allocationLabel],
       ["分配方法", show(profile.allocationMethod)],
+      ["特殊排放 / 清除与产品规则", profile.specialConsiderations || "未填写（如不涉及请注明“不涉及”）"],
     ]),
     h2("1.4 核算原则"),
     bullet("相关性、准确性：选择适合被评估产品的数据和方法，保证产品碳足迹量化准确、可验证、相关且不误导，并尽量减少偏差和不确定性。"),
@@ -139,10 +145,10 @@ export async function buildProductDocxBlob(project: CarbonProject, mode: "draft"
     h2("2.1 数据收集与数据质量"),
     body("清单数据收集范围包括产品生命周期内各单元过程的物料输入与输出、能源使用、运输及废弃物处理等。应尽量采用来自组织实际拥有、运行或控制过程的初级数据；无法获取初级数据时，采用次级数据库数据，并说明数据库来源、年份以及地域、技术代表性。"),
     body(`数据来源与清单数据库：${show(profile.dataSources)}`),
-    body(`数据质量说明：${show(profile.dataQualityNote)}`),
-    body(`不确定性说明：${show(profile.uncertaintyNote)}`),
+    body(`数据质量说明：${show(data.dataQualityText)}`),
     table(["数据统计项", "数量 / 说明"], [
       ["活动数据条数", `${data.quality.count} 条`],
+      ["数据类型（初级 / 现场 / 次级 / 未标注）", `${data.quality.primary} / ${data.quality.siteSpecific} / ${data.quality.secondary} / ${data.quality.unlabeled}`],
       ["数据质量（高 / 中 / 低）", `${data.quality.high} / ${data.quality.medium} / ${data.quality.low}`],
       ["已标记核实", `${data.quality.verified} 条`],
       ["待核实或教学示例", `${data.quality.unverified} 条`],
@@ -154,10 +160,10 @@ export async function buildProductDocxBlob(project: CarbonProject, mode: "draft"
     data.stages.forEach((stage, index) => {
       blocks.push(h3(`${index + 1}. ${stage.name}`));
       blocks.push(table(
-        ["活动名称", "类型", "数量", "单位", "排放因子", "因子来源", "凭证编号", "质量", "排放量（tCO2e）"],
+        ["活动名称", "类型", "数据类型", "数量", "单位", "排放因子", "因子来源", "凭证编号", "质量", "排放量（tCO2e）"],
         stage.rows.length
-          ? stage.rows.map((row) => [row.name, row.category, row.quantity, row.unit, row.factorText, row.source || pending, row.evidence || pending, row.qualityLabel, num(row.result, 4)])
-          : [["尚无活动数据", "—", "—", "—", "—", "—", "—", "—", "—"]],
+          ? stage.rows.map((row) => [row.name, row.category, row.dataTypeLabel, row.quantity, row.unit, row.factorText, row.source || pending, row.evidence || pending, row.qualityLabel, num(row.result, 4)])
+          : [["尚无活动数据", "—", "—", "—", "—", "—", "—", "—", "—", "—"]],
       ));
       blocks.push(body(`阶段小计：${num(stage.value)} tCO2e，占生命周期总排放的 ${pct(stage.share)}。`));
     });
@@ -168,7 +174,7 @@ export async function buildProductDocxBlob(project: CarbonProject, mode: "draft"
     h2("2.3 建模工具与数据库"),
     body(`建模工具 / 数据库：${profile.modelingTool || "未填写外部建模工具，当前结果由工作台按清单数据人工计算汇总。"}`),
     body("教材列出的常用 LCA 软件包括 GaBi、SimaPro、OpenLCA、eFootprint 等，常用数据库包括 Ecoinvent、ELCD、U.S. LCI、CLCD 等；实际采用时须说明软件或数据库名称、版本与年份，并评估其地域、技术和时间代表性。"),
-    body(`如需开展生命周期建模，可使用在线 LCA 建模平台：${LCA_MODELING_URL}（外部工具；建模结果需回填本工作台并复核）。`),
+    body(`如需开展生命周期建模，可使用在线 LCA 建模平台：${LCA_MODELING_URL}。工作台可按 GIS-LCA 平台“过程导入模板”生成 Excel 建模数据文件并打开平台；平台暂不支持跨站自动回填，登录后请在“导入导出 → Excel 格式”中选择该文件，建模或匹配结果需复核后再回填本工作台。`),
   );
 
   // 3 碳足迹计算
@@ -209,14 +215,22 @@ export async function buildProductDocxBlob(project: CarbonProject, mode: "draft"
     ...data.narrative.slice(1, 4).map(body),
     h2("4.2 数据质量与不确定性"),
     body(`本次清单共录入 ${data.quality.count} 条活动数据，其中数据质量高/中/低分别为 ${data.quality.high}/${data.quality.medium}/${data.quality.low} 条；已标记核实 ${data.quality.verified} 条，待核实或教学示例 ${data.quality.unverified} 条（其中示例标记 ${data.quality.demo} 条）。`),
-    body("产品碳足迹结果受活动数据准确性、排放因子代表性、分配方法、取舍假设和系统边界完整性影响。本报告未开展第三方核查或蒙特卡洛等定量不确定性分析；如用于正式对外声明或认证，建议开展敏感性分析并补充数据质量评估。"),
-    body(`主要假设：${profile.assumptions || "未填写"}。`),
-    body(`排除项：${profile.exclusions || "未填写"}。`),
+    body(`不确定性说明：${data.uncertaintyText}`),
+    h2("4.3 敏感性分析"),
+    body(data.sensitivityText),
+    ...(data.sensitivity.length ? [table(
+      ["热点活动", "基准排放（tCO2e）", "占比", "±10% 对总量影响（tCO2e）", `±10% 对单位碳足迹影响（kgCO2e/${data.outputUnit}）`],
+      data.sensitivity.map((row) => [row.name, num(row.result), pct(row.share), `±${num(row.deltaTotal)}`, row.deltaPerUnitKg === null ? "待补充产量" : `±${num(row.deltaPerUnitKg, 3)}`]),
+    )] : []),
+    h2("4.4 局限性"),
+    body(data.limitationsText),
+    body(`主要假设：${(profile.assumptions || "未填写").replace(/[。；;]+$/, "")}。`),
+    body(`排除项：${(profile.exclusions || "未填写").replace(/[。；;]+$/, "")}。`),
   );
 
   // 5 结论与建议
   const conclusion = data.total > 0 && data.perUnitKg !== null
-    ? `${product.name || "本产品"}按“${product.functionalUnit || "功能单位待填写"}”核算，生命周期总排放为 ${num(data.total)} tCO2e，单位产品碳足迹为 ${num(data.perUnitKg, 3)} kgCO2e/${data.outputUnit}。${topStage && topStage.value > 0 ? `主要贡献阶段为${topStage.name}，占生命周期总排放的 ${pct(topStage.share)}。` : ""}`
+    ? `${product.name || "本产品"}按“${product.functionalUnit || `${data.unitLabel}待填写`}”核算，生命周期总排放为 ${num(data.total)} tCO2e，单位产品碳足迹为 ${num(data.perUnitKg, 3)} kgCO2e/${data.outputUnit}。${topStage && topStage.value > 0 ? `主要贡献阶段为${topStage.name}，占生命周期总排放的 ${pct(topStage.share)}。` : ""}`
     : "当前活动数据或产量不足，尚未形成有效的产品碳足迹核算结论。";
   blocks.push(
     h1("5 结论与建议"),
@@ -224,9 +238,8 @@ export async function buildProductDocxBlob(project: CarbonProject, mode: "draft"
     body(conclusion),
     ...(project.report.customConclusion?.trim() ? [body(`人工结论：${project.report.customConclusion.trim()}`)] : []),
     h2("5.2 改进建议"),
-    bullet(topStage && topStage.value > 0 ? `优先针对最大贡献阶段「${topStage.name}」（${num(topStage.value)} tCO2e，占 ${pct(topStage.share)}）识别减排与替代材料机会。` : "先按生命周期阶段补齐主要原材料、能源、运输和废弃物数据。"),
-    bullet(data.quality.unverified > 0 ? `仍有 ${data.quality.unverified} 条活动数据或因子未核实/为教学示例，请用实测凭证或适用数据库因子替换，并在报告中保留可追溯来源。` : "当前活动数据均已标记核实，仍建议保留凭证并定期复核因子适用年度、地域与技术代表性。"),
-    bullet(data.rows.length > 3 ? "工艺与供应链环节较多时，可先在在线 LCA 建模平台建立模型，再将各阶段活动数据与因子回填本报告。" : "随工艺或供应商变化及时更新活动数据与因子，并按相同功能单位和边界保留年度可比性。"),
+    ...data.recommendations.map(bullet),
+    ...(profile.recommendations?.trim() ? [body(`人工建议：${profile.recommendations.trim()}`)] : []),
   );
 
   // 6 参考依据
@@ -256,7 +269,7 @@ export async function buildProductDocxBlob(project: CarbonProject, mode: "draft"
   if (issues.length) {
     blocks.push(...issues.map((issue) => bullet(`[${issue.severity === "error" ? "必须处理" : "建议复核"}] ${issue.message}`)));
   } else {
-    blocks.push(body("当前必填项完整，未发现阻断性问题。正式出具前仍应复核原始凭证、功能单位、系统边界和参数来源。"));
+    blocks.push(body("当前必填项完整，未发现阻断性问题。正式出具前仍应复核原始凭证、功能单位或声明单位、系统边界和参数来源。"));
   }
   blocks.push(body("说明：本报告为核算主体自行编制或内部复核用报告，未开展第三方核查，不构成认证或审定结论。"));
 
